@@ -1,14 +1,13 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import ProductFormFields, { INITIAL_PRODUCT_FORM, buildProductFormData } from '../components/ProductFormFields';
 
 const AddProduct = () => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
-  
-  const [formData, setFormData] = useState({
-    name: '', description: '', price: '', category: '', stock: '', vendorId: ''
-  });
+
+  const [formData, setFormData] = useState({ ...INITIAL_PRODUCT_FORM, vendorId: '' });
   const [image, setImage] = useState(null);
   const [loading, setLoading] = useState(false);
   const [vendors, setVendors] = useState([]);
@@ -39,16 +38,9 @@ const AddProduct = () => {
     e.preventDefault();
     if (!image) return alert('Please select an image');
     if (!formData.vendorId) return alert('Please select a vendor for this product');
-    
+
     setLoading(true);
-    const data = new FormData();
-    data.append('name', formData.name);
-    data.append('description', formData.description);
-    data.append('price', formData.price);
-    data.append('category', formData.category);
-    data.append('stock', formData.stock);
-    data.append('vendorId', formData.vendorId);
-    data.append('image', image);
+    const data = buildProductFormData(formData, image, { vendorId: formData.vendorId });
 
     try {
       const res = await fetch('/api/products', {
@@ -57,7 +49,7 @@ const AddProduct = () => {
         body: data
       });
       const responseData = await res.json();
-      
+
       if (res.ok) {
         alert('Product created successfully with Cloudinary Image URL!');
         navigate('/shop');
@@ -75,50 +67,26 @@ const AddProduct = () => {
     <div style={{ maxWidth: '600px', margin: '40px auto', background: '#ffffff', padding: '40px', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.05)' }}>
       <h2 style={{ color: '#0f172a', marginBottom: '24px', background: 'none', WebkitTextFillColor: 'initial' }}>Add New Product (Admin)</h2>
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        
-        <select 
-          required 
-          value={formData.vendorId} 
-          onChange={(e) => setFormData({...formData, vendorId: e.target.value})} 
+
+        <select
+          required
+          value={formData.vendorId}
+          onChange={(e) => setFormData({ ...formData, vendorId: e.target.value })}
           style={inputStyle}
         >
           <option value="" disabled>-- Select Vendor --</option>
           {vendors.map(v => (
-            <option key={v._id} value={v._id}>{v.storeName} ({v.userId.email})</option>
+            <option key={v._id} value={v._id}>{v.storeName} ({v.userId?.email})</option>
           ))}
         </select>
 
-        <input 
-          type="text" placeholder="Product Name" required 
-          onChange={(e) => setFormData({...formData, name: e.target.value})} 
-          style={inputStyle} 
-        />
-        <textarea 
-          placeholder="Description" required rows="4"
-          onChange={(e) => setFormData({...formData, description: e.target.value})} 
-          style={inputStyle} 
-        />
-        <input 
-          type="number" placeholder="Price" required 
-          onChange={(e) => setFormData({...formData, price: e.target.value})} 
-          style={inputStyle} 
-        />
-        <input 
-          type="text" placeholder="Category" required 
-          onChange={(e) => setFormData({...formData, category: e.target.value})} 
-          style={inputStyle} 
-        />
-        <input 
-          type="number" placeholder="Stock Quantity" required 
-          onChange={(e) => setFormData({...formData, stock: e.target.value})} 
-          style={inputStyle} 
-        />
-        
+        <ProductFormFields formData={formData} setFormData={setFormData} inputStyle={inputStyle} />
+
         <div style={{ padding: '18px', border: '1px dashed #ea580c', borderRadius: '10px', background: '#fff7ed' }}>
           <label style={{ display: 'block', marginBottom: '8px', color: '#475569', fontWeight: '500' }}>Upload Product Image (Cloudinary)</label>
-          <input 
-            type="file" accept="image/*" required 
-            onChange={(e) => setImage(e.target.files[0])} 
+          <input
+            type="file" accept="image/*" required
+            onChange={(e) => setImage(e.target.files[0])}
             style={{ color: '#0f172a' }}
           />
         </div>

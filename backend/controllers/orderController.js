@@ -1,7 +1,11 @@
 const Order = require('../models/Order');
+const Cart = require('../models/Cart');
 const Product = require('../models/Product');
 const Vendor = require('../models/Vendor');
 const sendEmail = require('../utils/sendEmail');
+
+const normalizeVariant = (val) =>
+  val === undefined || val === null || val === '' ? null : String(val).trim() || null;
 
 const addOrderItems = async (req, res) => {
   try {
@@ -44,6 +48,16 @@ const addOrderItems = async (req, res) => {
         return res.status(400).json({ message: `Insufficient stock for ${product.name}. Available: ${product.stock}` });
       }
 
+      const selectedSize = normalizeVariant(item.selectedSize);
+      const selectedColor = normalizeVariant(item.selectedColor);
+
+      if (selectedSize && Array.isArray(product.sizes) && product.sizes.length > 0 && !product.sizes.includes(selectedSize)) {
+        return res.status(400).json({ message: `Selected size "${selectedSize}" is not available for ${product.name}` });
+      }
+      if (selectedColor && Array.isArray(product.colors) && product.colors.length > 0 && !product.colors.includes(selectedColor)) {
+        return res.status(400).json({ message: `Selected color "${selectedColor}" is not available for ${product.name}` });
+      }
+
       totalAmount += product.price * item.qty;
       verifiedItems.push({
         productId: product._id,
@@ -51,6 +65,8 @@ const addOrderItems = async (req, res) => {
         name: product.name,
         qty: item.qty,
         price: product.price,
+        selectedSize,
+        selectedColor,
         status: 'Pending'
       });
     }
@@ -69,34 +85,36 @@ const addOrderItems = async (req, res) => {
 
     const createdOrder = await order.save();
 
-    // 4. Deduct Product Stock
+    // 4. Deduct Product Stock & Clear User's DB Cart
     for (const item of verifiedItems) {
       await Product.findByIdAndUpdate(item.productId, {
         $inc: { stock: -item.qty }
       });
     }
+    await Cart.findOneAndUpdate(
+      { userId: req.user._id },
+      { $set: { items: [] } }
+    );
 
-    // 5. Send Order Confirmation Email (Non-blocking catch)
-    try {
-      const message = `
-        <h2>Order Confirmation</h2>
-        <p>Hello ${req.user.name},</p>
-        <p>Your order has been successfully placed! Order ID: <strong>${createdOrder._id}</strong></p>
-        <p>Total Amount: ₹${totalAmount.toFixed(2)} (${paymentMethod})</p>
-        <p>Shipping to: ${address.street}, ${address.city}</p>
-        <p>Thank you for shopping with ShopNest!</p>
-      `;
-
-      await sendEmail({
-        email: req.user.email,
-        subject: 'ShopNest - Order Confirmation',
-        message
-      });
-    } catch (emailErr) {
-      console.error('Email confirmation sending failed:', emailErr.message);
-    }
-
+    // 5. Respond immediately, then send Order Confirmation Email non-blocking
     res.status(201).json(createdOrder);
+
+    const message = `
+      <h2>Order Confirmation</h2>
+      <p>Hello ${req.user.name},</p>
+      <p>Your order has been successfully placed! Order ID: <strong>${createdOrder._id}</strong></p>
+      <p>Total Amount: ₹${totalAmount.toFixed(2)} (${paymentMethod})</p>
+      <p>Shipping to: ${address.street}, ${address.city}</p>
+      <p>Thank you for shopping with ShopNest!</p>
+    `;
+
+    sendEmail({
+      email: req.user.email,
+      subject: 'ShopNest - Order Confirmation',
+      message
+    }).catch((emailErr) => {
+      console.error('Email confirmation sending failed:', emailErr.message);
+    });
   } catch (error) {
     console.error('Error creating order:', error);
     res.status(500).json({ message: error.message });
@@ -126,7 +144,7 @@ const updateOrderStatus = async (req, res) => {
     const order = await Order.findById(req.params.id);
     if (order) {
       order.status = req.body.status || order.status;
-      
+
       // Admin global update applies to all items as well
       order.items.forEach(item => {
         item.status = order.status;
@@ -148,11 +166,11 @@ const getVendorOrders = async (req, res) => {
     if (!vendor) return res.status(404).json({ message: 'Vendor not found' });
 
     const orders = await Order.find({ 'items.vendorId': vendor._id }).populate('userId', 'name email');
-    
+
     const vendorOrders = orders.map(order => {
       const vendorItems = order.items.filter(item => String(item.vendorId) === String(vendor._id));
       const orderAmount = vendorItems.reduce((acc, item) => acc + (item.price * item.qty), 0);
-      
+
       return {
         _id: order._id,
         createdAt: order.createdAt,
@@ -180,7 +198,7 @@ const updateVendorOrderStatus = async (req, res) => {
     if (!order) return res.status(404).json({ message: 'Order not found' });
 
     const { status } = req.body;
-    
+
     let updated = false;
     order.items.forEach(item => {
       if (String(item.vendorId) === String(vendor._id)) {
@@ -192,13 +210,13 @@ const updateVendorOrderStatus = async (req, res) => {
     if (!updated) {
       return res.status(403).json({ message: 'No items in this order belong to you' });
     }
-    
+
     const allDelivered = order.items.every(i => i.status === 'Delivered');
     const allShipped = order.items.every(i => i.status === 'Shipped' || i.status === 'Delivered');
-    
+
     if (allDelivered) order.status = 'Delivered';
     else if (allShipped) order.status = 'Shipped';
-    
+
     await order.save();
     res.json({ message: 'Order status updated' });
   } catch (error) {

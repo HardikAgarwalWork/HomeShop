@@ -54,13 +54,13 @@ function App() {
           <Route path="/admin/orders" element={<AdminOrders />} />
           <Route path="/admin/users" element={<AdminUsers />} />
           <Route path="/admin/vendors" element={<AdminVendors />} />
-          
+
           <Route path="/vendor/dashboard" element={<VendorDashboard />} />
           <Route path="/vendor/add-product" element={<VendorAddProduct />} />
           <Route path="/vendor/edit-product/:id" element={<EditProduct />} />
           <Route path="/vendor/products" element={<VendorProducts />} />
           <Route path="/vendor/orders" element={<VendorOrders />} />
-          
+
           <Route path="/verify-otp" element={<VerifyOTP />} />
         </Routes>
       </div>

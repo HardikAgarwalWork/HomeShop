@@ -9,6 +9,8 @@ const orderSchema = new mongoose.Schema({
       name: { type: String },
       qty: { type: Number, required: true },
       price: { type: Number, required: true },
+      selectedSize: { type: String, default: null },
+      selectedColor: { type: String, default: null },
       status: { type: String, enum: ['Pending', 'Shipped', 'Delivered'], default: 'Pending' }
     }
   ],

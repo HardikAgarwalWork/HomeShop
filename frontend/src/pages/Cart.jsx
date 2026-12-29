@@ -1,7 +1,7 @@
 import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
-import { removeFromCart, addToCart } from '../redux/cartSlice';
+import { removeFromCart, updateQuantity } from '../redux/cartSlice';
 import '../styles/cart.css';
 
 const Cart = () => {
@@ -9,13 +9,26 @@ const Cart = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const handleRemove = (id) => {
-    dispatch(removeFromCart(id));
+  const handleRemove = (item) => {
+    dispatch(
+      removeFromCart({
+        productId: item.productId,
+        selectedSize: item.selectedSize || null,
+        selectedColor: item.selectedColor || null,
+      })
+    );
   };
 
   const handleUpdateQty = (item, qty) => {
     if (qty > 0) {
-      dispatch(addToCart({ ...item, qty }));
+      dispatch(
+        updateQuantity({
+          productId: item.productId,
+          qty,
+          selectedSize: item.selectedSize || null,
+          selectedColor: item.selectedColor || null,
+        })
+      );
     }
   };
 
@@ -30,17 +43,30 @@ const Cart = () => {
         <div className="cart-layout">
           <div className="cart-items">
             {cartItems.map((item) => (
-              <div key={item.productId} className="cart-item">
+              <div
+                key={`${item.productId}-${item.selectedSize || 'nosize'}-${item.selectedColor || 'nocolor'}`}
+                className="cart-item"
+              >
                 <img src={item.imageUrl} alt={item.name} className="cart-item-image" />
                 <div className="cart-item-details">
                   <h4>{item.name}</h4>
+                  {(item.selectedSize || item.selectedColor) && (
+                    <p style={{ fontSize: '0.85rem', color: '#64748b' }}>
+                      {[
+                        item.selectedSize ? `Size: ${item.selectedSize}` : null,
+                        item.selectedColor ? `Color: ${item.selectedColor}` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                  )}
                   <p>₹{item.price}</p>
                   <div className="qty-controls">
                     <button onClick={() => handleUpdateQty(item, item.qty - 1)}>-</button>
                     <span>{item.qty}</span>
                     <button onClick={() => handleUpdateQty(item, item.qty + 1)}>+</button>
                   </div>
-                  <button onClick={() => handleRemove(item.productId)} className="btn-remove">Remove</button>
+                  <button onClick={() => handleRemove(item)} className="btn-remove">Remove</button>
                 </div>
               </div>
             ))}

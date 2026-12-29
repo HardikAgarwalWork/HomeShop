@@ -64,10 +64,12 @@ export default function HomeScreen({ navigation }) {
         renderItem={({ item }) => (
           <ProductCard 
             product={item} 
-            onPress={() => {
-              // TODO: Navigate to Product Details
-              console.log('Product pressed', item.name);
-            }} 
+            onPress={() =>
+              navigation.navigate('ProductDetail', {
+                productId: item._id || item.id,
+                initialProduct: item,
+              })
+            } 
           />
         )}
         refreshControl={

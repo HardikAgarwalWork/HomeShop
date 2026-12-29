@@ -1,14 +1,13 @@
 import React, { useState, useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import ProductFormFields, { INITIAL_PRODUCT_FORM, buildProductFormData } from '../components/ProductFormFields';
 
 const VendorAddProduct = () => {
   const { user } = useContext(AuthContext);
   const navigate = useNavigate();
-  
-  const [formData, setFormData] = useState({
-    name: '', description: '', price: '', category: '', stock: ''
-  });
+
+  const [formData, setFormData] = useState({ ...INITIAL_PRODUCT_FORM });
   const [image, setImage] = useState(null);
   const [loading, setLoading] = useState(false);
 
@@ -20,15 +19,9 @@ const VendorAddProduct = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!image) return alert('Please select an image');
-    
+
     setLoading(true);
-    const data = new FormData();
-    data.append('name', formData.name);
-    data.append('description', formData.description);
-    data.append('price', formData.price);
-    data.append('category', formData.category);
-    data.append('stock', formData.stock);
-    data.append('image', image);
+    const data = buildProductFormData(formData, image);
 
     try {
       const res = await fetch('/api/products', {
@@ -37,7 +30,7 @@ const VendorAddProduct = () => {
         body: data
       });
       const responseData = await res.json();
-      
+
       if (res.ok) {
         alert('Product created successfully!');
         navigate('/vendor/products');
@@ -56,37 +49,13 @@ const VendorAddProduct = () => {
       <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer', marginBottom: '20px', fontSize: '0.95rem', fontWeight: '500' }}>← Back</button>
       <h2 style={{ color: '#0f172a', marginBottom: '24px', background: 'none', WebkitTextFillColor: 'initial' }}>Add New Product</h2>
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <input 
-          type="text" placeholder="Product Name" required 
-          onChange={(e) => setFormData({...formData, name: e.target.value})} 
-          style={inputStyle} 
-        />
-        <textarea 
-          placeholder="Description" required rows="4"
-          onChange={(e) => setFormData({...formData, description: e.target.value})} 
-          style={inputStyle} 
-        />
-        <input 
-          type="number" placeholder="Price" required 
-          onChange={(e) => setFormData({...formData, price: e.target.value})} 
-          style={inputStyle} 
-        />
-        <input 
-          type="text" placeholder="Category" required 
-          onChange={(e) => setFormData({...formData, category: e.target.value})} 
-          style={inputStyle} 
-        />
-        <input 
-          type="number" placeholder="Stock Quantity" required 
-          onChange={(e) => setFormData({...formData, stock: e.target.value})} 
-          style={inputStyle} 
-        />
-        
+        <ProductFormFields formData={formData} setFormData={setFormData} inputStyle={inputStyle} />
+
         <div style={{ padding: '18px', border: '1px dashed #ea580c', borderRadius: '10px', background: '#fff7ed' }}>
           <label style={{ display: 'block', marginBottom: '8px', color: '#475569', fontWeight: '500' }}>Upload Product Image</label>
-          <input 
-            type="file" accept="image/*" required 
-            onChange={(e) => setImage(e.target.files[0])} 
+          <input
+            type="file" accept="image/*" required
+            onChange={(e) => setImage(e.target.files[0])}
             style={{ color: '#0f172a' }}
           />
         </div>

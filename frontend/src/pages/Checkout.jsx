@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { clearCart } from '../redux/cartSlice';
 
+const SHOW_ONLINE_PAYMENT = false;
+
 const Checkout = () => {
   const { user } = useContext(AuthContext);
   const cartItems = useSelector((state) => state.cart.cartItems);
@@ -197,7 +199,11 @@ const Checkout = () => {
       navigate('/login');
       return;
     }
-    handlePayment();
+    if (SHOW_ONLINE_PAYMENT) {
+      handlePayment();
+    } else {
+      handleCOD();
+    }
   };
 
   return (
@@ -214,9 +220,11 @@ const Checkout = () => {
           <div className="checkout-summary">
             <h4>Total to Pay: ₹{totalPrice.toFixed(2)}</h4>
             <div style={{ display: 'flex', gap: '10px' }}>
-              <button type="submit" className="btn" disabled={loading}>
-                {loading ? 'Processing...' : 'Pay Now'}
-              </button>
+              {SHOW_ONLINE_PAYMENT && (
+                <button type="submit" className="btn" disabled={loading}>
+                  {loading ? 'Processing...' : 'Pay Now'}
+                </button>
+              )}
               <button type="button" className="btn" onClick={handleCOD} disabled={loading} style={{ background: loading ? '#9ca3af' : 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)', boxShadow: loading ? 'none' : '0 4px 12px rgba(22, 163, 74, 0.25)', cursor: loading ? 'not-allowed' : 'pointer' }}>
                 {loading ? 'Placing Order...' : 'Cash on Delivery'}
               </button>

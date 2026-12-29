@@ -7,6 +7,8 @@ import '../styles/product.css';
 const ProductDetail = () => {
   const { id } = useParams();
   const [product, setProduct] = useState(null);
+  const [selectedSize, setSelectedSize] = useState(null);
+  const [selectedColor, setSelectedColor] = useState(null);
   const [loading, setLoading] = useState(true);
   const dispatch = useDispatch();
 
@@ -16,6 +18,8 @@ const ProductDetail = () => {
         const res = await fetch(`/api/products/${id}`);
         const data = await res.json();
         setProduct(data);
+        setSelectedSize(data?.sizes?.[0] || null);
+        setSelectedColor(data?.colors?.[0] || null);
       } catch (error) {
         console.error(error);
       } finally {
@@ -25,16 +29,26 @@ const ProductDetail = () => {
     fetchProduct();
   }, [id]);
 
-  const handleAddToCart = () => {
-    if (product) {
-      dispatch(addToCart({
+  const handleAddToCart = async () => {
+    if (!product) return;
+    if (product.stock <= 0) {
+      alert('This product is currently out of stock.');
+      return;
+    }
+    try {
+      await dispatch(addToCart({
         productId: product._id,
         name: product.name,
         price: product.price,
         imageUrl: product.imageUrl,
-        qty: 1
-      }));
+        stock: product.stock,
+        qty: 1,
+        selectedSize,
+        selectedColor
+      })).unwrap();
       alert('Successfully added to your cart!');
+    } catch (err) {
+      alert(err || 'Could not add item to cart.');
     }
   };
 
@@ -67,6 +81,65 @@ const ProductDetail = () => {
             <h4 style={{ color: '#0f172a', marginBottom: '10px', fontSize: '1.1rem' }}>Product Description</h4>
             <p style={{ color: '#475569', lineHeight: '1.8', fontSize: '1rem' }}>{product.description}</p>
           </div>
+
+          {/* Size & Color Variants */}
+          {product.sizes?.length > 0 && (
+            <div style={{ marginBottom: '20px' }}>
+              <h4 style={{ color: '#0f172a', marginBottom: '10px', fontSize: '0.95rem' }}>Select Size</h4>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {product.sizes.map((size) => {
+                  const active = selectedSize === size;
+                  return (
+                    <button
+                      key={size}
+                      type="button"
+                      onClick={() => setSelectedSize(size)}
+                      style={{
+                        padding: '8px 14px',
+                        borderRadius: '8px',
+                        border: active ? '1px solid #ea580c' : '1px solid #cbd5e1',
+                        background: active ? '#ea580c' : '#ffffff',
+                        color: active ? '#ffffff' : '#0f172a',
+                        fontWeight: '600',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {size}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {product.colors?.length > 0 && (
+            <div style={{ marginBottom: '20px' }}>
+              <h4 style={{ color: '#0f172a', marginBottom: '10px', fontSize: '0.95rem' }}>Select Color</h4>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {product.colors.map((color) => {
+                  const active = selectedColor === color;
+                  return (
+                    <button
+                      key={color}
+                      type="button"
+                      onClick={() => setSelectedColor(color)}
+                      style={{
+                        padding: '8px 14px',
+                        borderRadius: '8px',
+                        border: active ? '1px solid #ea580c' : '1px solid #cbd5e1',
+                        background: active ? '#ea580c' : '#ffffff',
+                        color: active ? '#ffffff' : '#0f172a',
+                        fontWeight: '600',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {color}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Vendor Details */}
           {product.vendorId && (

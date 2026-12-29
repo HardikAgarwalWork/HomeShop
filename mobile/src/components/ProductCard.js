@@ -7,7 +7,7 @@ export default function ProductCard({ product, onPress }) {
 
   return (
     <TouchableOpacity 
-      className="bg-white rounded-xl shadow-sm p-4 m-2 flex-1 max-w-[45%]"
+      className="bg-white rounded-xl shadow-sm p-4 m-1.5 flex-1 max-w-[48%]"
       onPress={onPress}
       activeOpacity={0.7}
     >
@@ -34,11 +34,11 @@ export default function ProductCard({ product, onPress }) {
         
         <View className="flex-row items-center mt-1">
           <Text className="text-lg font-bold text-blue-600">
-            ${product.price?.toFixed(2)}
+            ₹{product.price?.toFixed(2)}
           </Text>
           {product.discount > 0 && (
             <Text className="text-xs text-gray-400 line-through ml-2">
-              ${(product.price / (1 - product.discount / 100)).toFixed(2)}
+              ₹{(product.price / (1 - product.discount / 100)).toFixed(2)}
             </Text>
           )}
         </View>

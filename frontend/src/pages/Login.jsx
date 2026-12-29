@@ -21,6 +21,19 @@ const Login = () => {
       if (res.ok) {
         login(data);
         navigate('/');
+      } else if (data.needsVerification) {
+        const verifyEmail = data.email || email.trim();
+        const goVerify = window.confirm(
+          `${data.message || 'Please verify your email first.'}\n\nClick OK to resend a verification OTP and verify now.`
+        );
+        if (goVerify) {
+          await fetch('/api/auth/resend-otp', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: verifyEmail })
+          }).catch(() => {});
+          navigate('/verify-otp', { state: { email: verifyEmail } });
+        }
       } else {
         alert(data.message);
       }

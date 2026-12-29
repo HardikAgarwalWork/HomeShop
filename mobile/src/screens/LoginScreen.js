@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { useDispatch } from 'react-redux';
-import { loginAPI } from '../api/auth';
-import { saveToken } from '../api/authStorage';
+import { loginAPI, resendOtpAPI } from '../api/auth';
+import { saveSession } from '../api/authStorage';
 import { setCredentials } from '../redux/authSlice';
 
 export default function LoginScreen({ navigation }) {
@@ -19,12 +19,34 @@ export default function LoginScreen({ navigation }) {
     setLoading(true);
     try {
       const data = await loginAPI(email, password);
-      // Assuming response has token and user object
-      await saveToken(data.token);
+      await saveSession(data.user, data.token);
       dispatch(setCredentials({ user: data.user, token: data.token }));
     } catch (error) {
       console.error(error);
-      Alert.alert('Login Failed', error.response?.data?.message || 'Something went wrong');
+      const errData = error.response?.data;
+      if (errData?.needsVerification) {
+        const verifyEmail = errData.email || email.trim();
+        Alert.alert(
+          'Email Not Verified',
+          errData.message || 'Please verify your email first.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Verify Now',
+              onPress: async () => {
+                try {
+                  await resendOtpAPI(verifyEmail);
+                } catch {
+                  // Still navigate so the user can retry resending OTP on VerifyOTP screen
+                }
+                navigation.navigate('VerifyOTP', { email: verifyEmail });
+              },
+            },
+          ]
+        );
+      } else {
+        Alert.alert('Login Failed', errData?.message || 'Something went wrong');
+      }
     } finally {
       setLoading(false);
     }

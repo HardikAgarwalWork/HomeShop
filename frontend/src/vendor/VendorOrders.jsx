@@ -112,12 +112,28 @@ const VendorOrders = () => {
 
                 <div style={{ marginBottom: '20px' }}>
                   <h4 style={{ color: '#0f172a', marginBottom: '10px', fontSize: '1rem' }}>Items to Fulfill:</h4>
-                  {order.items.map(item => (
-                    <div key={item._id} style={{ display: 'flex', justifyContent: 'space-between', background: '#f8fafc', padding: '12px', borderRadius: '8px', marginBottom: '8px', border: '1px solid #e2e8f0' }}>
-                      <span style={{ color: '#0f172a', fontWeight: '500' }}>{item.qty}x {item.name}</span>
-                      <span style={{ color: '#475569' }}>₹{(item.price * item.qty).toFixed(2)}</span>
-                    </div>
-                  ))}
+                  {order.items.map((item, idx) => {
+                    const variantText = [
+                      item.selectedSize ? `Size: ${item.selectedSize}` : null,
+                      item.selectedColor ? `Color: ${item.selectedColor}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ');
+
+                    return (
+                      <div key={item._id || `${item.productId}-${idx}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#f8fafc', padding: '12px', borderRadius: '8px', marginBottom: '8px', border: '1px solid #e2e8f0' }}>
+                        <div>
+                          <span style={{ color: '#0f172a', fontWeight: '500' }}>{item.qty}x {item.name}</span>
+                          {variantText && (
+                            <span style={{ display: 'block', color: '#64748b', fontSize: '0.85rem', marginTop: '2px' }}>
+                              {variantText}
+                            </span>
+                          )}
+                        </div>
+                        <span style={{ color: '#475569' }}>₹{(item.price * item.qty).toFixed(2)}</span>
+                      </div>
+                    );
+                  })}
                 </div>
                 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
