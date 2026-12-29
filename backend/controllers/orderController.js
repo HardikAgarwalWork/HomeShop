@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const Order = require('../models/Order');
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
@@ -9,20 +10,13 @@ const normalizeVariant = (val) =>
 
 const addOrderItems = async (req, res) => {
   try {
-    const { items, address, paymentId } = req.body;
+    const { items, address } = req.body;
 
     if (!items || items.length === 0) {
       return res.status(400).json({ message: 'No order items' });
     }
 
-    // 1. Prevent Duplicate Orders (Check paymentId or 10-second debounce per user)
-    if (paymentId) {
-      const existingPaymentOrder = await Order.findOne({ paymentId });
-      if (existingPaymentOrder) {
-        return res.status(200).json(existingPaymentOrder);
-      }
-    }
-
+    // 1. Prevent Duplicate Orders (10-second debounce per user)
     const tenSecondsAgo = new Date(Date.now() - 10000);
     const recentDuplicate = await Order.findOne({
       userId: req.user._id,
@@ -71,8 +65,9 @@ const addOrderItems = async (req, res) => {
       });
     }
 
-    // 3. Determine Payment Method & Create Order
-    const paymentMethod = (paymentId && paymentId.startsWith('COD_')) ? 'COD' : 'Online';
+    // 3. Enforce COD Payment Method & Generate Reference on Server
+    const paymentMethod = 'COD';
+    const paymentId = `COD_${crypto.randomUUID()}`;
 
     const order = new Order({
       userId: req.user._id,

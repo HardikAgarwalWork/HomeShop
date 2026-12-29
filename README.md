@@ -1,6 +1,6 @@
 # 🛍️ Home Shop
 
-**Home Shop** is a full-stack MERN E-Commerce application built using modern React (CRA), Express.js, MongoDB, and Node.js. It provides a complete online shopping experience with secure user authentication, email OTP verification, Razorpay payment integration, Cloudinary image management, and a dedicated admin dashboard.
+**Home Shop** is a full-stack MERN E-Commerce application built using modern React (CRA), Express.js, MongoDB, and Node.js. It provides a complete online shopping experience with secure user authentication, email OTP verification, Cash on Delivery (COD) checkout, Cloudinary image management, and a dedicated admin dashboard.
 
 ---
 
@@ -27,7 +27,7 @@
 - Multer
 
 ### Payments
-- Razorpay (Test Mode)
+- Cash on Delivery (COD)
 
 ---
 
@@ -44,8 +44,7 @@
 - Category Filtering
 - Product Details Page
 - Shopping Cart
-- Checkout
-- Razorpay Payment Gateway
+- Checkout (Cash on Delivery)
 - Order History
 - User Profile
 - Responsive UI
@@ -74,7 +73,6 @@
 - Role-Based Authorization
 - Email OTP Verification
 - Environment Variables
-- Secure Payment Verification
 
 ---
 
@@ -159,10 +157,6 @@ CLOUDINARY_CLOUD_NAME=your_cloud_name
 CLOUDINARY_API_KEY=your_api_key
 
 CLOUDINARY_API_SECRET=your_api_secret
-
-RAZORPAY_KEY_ID=your_test_key
-
-RAZORPAY_KEY_SECRET=your_test_secret
 ```
 
 ---
@@ -207,13 +201,9 @@ http://localhost:5000
 
 ---
 
-# 💳 Razorpay Integration
+# 💳 Payments
 
-The application is configured to work with **Razorpay Test Mode**.
-
-Use your **Test API Keys** inside the backend `.env` file.
-
-No real money is deducted while testing.
+The application currently supports **Cash on Delivery (COD)** checkout only.
 
 ---
 

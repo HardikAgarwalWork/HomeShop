@@ -30,7 +30,7 @@ const Disclaimer = () => {
 
       <h4 style={{ color: '#ea580c', marginTop: '25px', marginBottom: '10px' }}>2. Payment Processing Restrictions</h4>
       <p style={{ marginBottom: '15px' }}>
-        No authentic financial variables are handled natively within this environment. All payment endpoints forcefully bind exclusively to external testing-based networks (Sandbox Razorpay environments). No exact deductibles exist.
+        No authentic online financial transactions are processed within this environment. Orders currently operate using Cash on Delivery (COD) only.
       </p>
 
       <h4 style={{ color: '#ea580c', marginTop: '25px', marginBottom: '10px' }}>3. External Binding Links</h4>

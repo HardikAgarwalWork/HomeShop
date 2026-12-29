@@ -34,7 +34,6 @@ export default function CheckoutScreen({ navigation }) {
     postalCode: '',
     country: 'India',
   });
-  const [paymentMethod, setPaymentMethod] = useState('COD');
   const [loading, setLoading] = useState(false);
 
   const totalAmount = cartItems.reduce(
@@ -68,11 +67,6 @@ export default function CheckoutScreen({ navigation }) {
       return;
     }
 
-    const paymentId =
-      paymentMethod === 'COD'
-        ? `COD_${Date.now()}`
-        : `bypass_txn_${Date.now()}`;
-
     setLoading(true);
     try {
       const createdOrder = await createOrderAPI({
@@ -82,9 +76,7 @@ export default function CheckoutScreen({ navigation }) {
           selectedSize: item.selectedSize || null,
           selectedColor: item.selectedColor || null,
         })),
-        totalAmount,
         address: trimmedAddress,
-        paymentId,
       });
 
       dispatch(clearCart());
@@ -133,42 +125,19 @@ export default function CheckoutScreen({ navigation }) {
             Payment Method
           </Text>
 
-          {[
-            {
-              id: 'COD',
-              title: 'Cash on Delivery (COD)',
-              subtitle: 'Pay when your order arrives',
-            },
-          ].map((option) => {
-            const selected = paymentMethod === option.id;
-            return (
-              <TouchableOpacity
-                key={option.id}
-                onPress={() => setPaymentMethod(option.id)}
-                className={`p-3.5 rounded-xl border mb-2.5 flex-row items-center ${selected
-                  ? 'border-blue-600 bg-blue-50'
-                  : 'border-gray-200 bg-white'
-                  }`}
-              >
-                <View
-                  className={`w-5 h-5 rounded-full border-2 items-center justify-center mr-3 ${selected ? 'border-blue-600' : 'border-gray-400'
-                    }`}
-                >
-                  {selected ? (
-                    <View className="w-2.5 h-2.5 rounded-full bg-blue-600" />
-                  ) : null}
-                </View>
-                <View className="flex-1">
-                  <Text className="text-sm font-bold text-gray-900">
-                    {option.title}
-                  </Text>
-                  <Text className="text-xs text-gray-500 mt-0.5">
-                    {option.subtitle}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            );
-          })}
+          <View className="p-3.5 rounded-xl border border-blue-600 bg-blue-50 flex-row items-center">
+            <View className="w-5 h-5 rounded-full border-2 border-blue-600 items-center justify-center mr-3">
+              <View className="w-2.5 h-2.5 rounded-full bg-blue-600" />
+            </View>
+            <View className="flex-1">
+              <Text className="text-sm font-bold text-gray-900">
+                Cash on Delivery (COD)
+              </Text>
+              <Text className="text-xs text-gray-500 mt-0.5">
+                Pay when your order arrives
+              </Text>
+            </View>
+          </View>
         </View>
 
         {/* Order Summary */}

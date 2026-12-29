@@ -30,7 +30,7 @@ const ReturnPolicy = () => {
 
       <h4 style={{ color: '#ea580c', marginTop: '25px', marginBottom: '10px' }}>2. Refund Processing</h4>
       <p style={{ marginBottom: '15px' }}>
-        Once your return is physically received and internally inspected, an immediate email protocol will fire notifying you of the approval status. Approved refunds will cleanly propagate to your original designated Razorpay gateway endpoint within 5-7 business working days naturally.
+        Once your return is physically received and internally inspected, an email notification will be sent regarding your approval status. Approved refunds for Cash on Delivery orders will be processed within 5-7 business working days.
       </p>
 
       <h4 style={{ color: '#ea580c', marginTop: '25px', marginBottom: '10px' }}>3. Exempted Output Goods</h4>

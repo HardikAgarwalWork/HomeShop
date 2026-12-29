@@ -5,12 +5,10 @@ export const getMyOrdersAPI = async () => {
   return Array.isArray(response.data) ? response.data : [];
 };
 
-export const createOrderAPI = async ({ items, totalAmount, address, paymentId }) => {
+export const createOrderAPI = async ({ items, address }) => {
   const response = await apiClient.post('/orders', {
     items,
-    totalAmount,
     address,
-    paymentId,
   });
   return response.data;
 };

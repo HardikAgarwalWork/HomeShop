@@ -4,8 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { clearCart } from '../redux/cartSlice';
 
-const SHOW_ONLINE_PAYMENT = false;
-
 const Checkout = () => {
   const { user } = useContext(AuthContext);
   const cartItems = useSelector((state) => state.cart.cartItems);
@@ -18,129 +16,6 @@ const Checkout = () => {
   const [loading, setLoading] = useState(false);
 
   const totalPrice = cartItems.reduce((acc, item) => acc + item.price * item.qty, 0);
-
-  const handlePayment = async () => {
-    if (loading) return;
-    if (cartItems.length === 0) {
-      alert("Your cart is empty.");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const orderRes = await fetch('/api/payment/order', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount: totalPrice })
-      });
-      const orderData = await orderRes.json();
-
-      if (!orderRes.ok) {
-        // Razorpay unconfigured exception handler
-        const fallback = window.confirm("Razorpay keys unconfigured on backend. Use Student Bypass Mode to place test order?");
-        if (fallback) {
-          return bypassPayment();
-        } else {
-          setLoading(false);
-          return alert("Payment failed to initialize");
-        }
-      }
-
-      const options = {
-        key: 'rzp_test_dummykey123', // Student dummy fallback
-        amount: orderData.amount,
-        currency: orderData.currency,
-        name: 'ShopNest',
-        description: 'Test Transaction',
-        order_id: orderData.id,
-        handler: async function (response) {
-          try {
-            const verifyRes = await fetch('/api/payment/verify', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(response)
-            });
-            if (verifyRes.ok) {
-              const saveOrderRes = await fetch('/api/orders', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${user.token}`
-                },
-                body: JSON.stringify({
-                  items: cartItems,
-                  totalAmount: totalPrice,
-                  address,
-                  paymentId: response.razorpay_payment_id
-                })
-              });
-
-              if (saveOrderRes.ok) {
-                dispatch(clearCart());
-                navigate('/ordersuccess');
-              } else {
-                setLoading(false);
-                alert('Order saving failed');
-              }
-            } else {
-              setLoading(false);
-              alert('Payment verification failed');
-            }
-          } catch (err) {
-            setLoading(false);
-            console.error(err);
-          }
-        },
-        modal: {
-          ondismiss: function () {
-            setLoading(false);
-          }
-        },
-        prefill: {
-          name: address.fullName,
-          email: user?.email,
-          contact: '9999999999'
-        },
-        theme: {
-          color: '#ea580c'
-        }
-      };
-
-      const rzp1 = new window.Razorpay(options);
-      rzp1.open();
-    } catch (error) {
-      console.error(error);
-      setLoading(false);
-    }
-  };
-
-  const bypassPayment = async () => {
-    try {
-      const saveOrderRes = await fetch('/api/orders', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${user.token}`
-        },
-        body: JSON.stringify({
-          items: cartItems,
-          totalAmount: totalPrice,
-          address,
-          paymentId: 'bypass_txn_' + Date.now()
-        })
-      });
-      if (saveOrderRes.ok) {
-        dispatch(clearCart());
-        navigate('/ordersuccess');
-      } else {
-        setLoading(false);
-        alert('Order saving failed');
-      }
-    } catch (error) {
-      console.error(error);
-      setLoading(false);
-    }
-  };
 
   const handleCOD = async () => {
     if (loading) return;
@@ -172,9 +47,7 @@ const Checkout = () => {
         },
         body: JSON.stringify({
           items: cartItems,
-          totalAmount: totalPrice,
-          address,
-          paymentId: 'COD_' + Date.now()
+          address
         })
       });
 
@@ -182,8 +55,9 @@ const Checkout = () => {
         dispatch(clearCart());
         navigate('/ordersuccess');
       } else {
+        const data = await saveOrderRes.json().catch(() => ({}));
         setLoading(false);
-        alert('Order failed to save');
+        alert(data.message || 'Order failed to save');
       }
     } catch (error) {
       console.error(error);
@@ -194,16 +68,7 @@ const Checkout = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!user) {
-      alert("Please login first");
-      navigate('/login');
-      return;
-    }
-    if (SHOW_ONLINE_PAYMENT) {
-      handlePayment();
-    } else {
-      handleCOD();
-    }
+    handleCOD();
   };
 
   return (
@@ -220,12 +85,7 @@ const Checkout = () => {
           <div className="checkout-summary">
             <h4>Total to Pay: ₹{totalPrice.toFixed(2)}</h4>
             <div style={{ display: 'flex', gap: '10px' }}>
-              {SHOW_ONLINE_PAYMENT && (
-                <button type="submit" className="btn" disabled={loading}>
-                  {loading ? 'Processing...' : 'Pay Now'}
-                </button>
-              )}
-              <button type="button" className="btn" onClick={handleCOD} disabled={loading} style={{ background: loading ? '#9ca3af' : 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)', boxShadow: loading ? 'none' : '0 4px 12px rgba(22, 163, 74, 0.25)', cursor: loading ? 'not-allowed' : 'pointer' }}>
+              <button type="submit" className="btn" disabled={loading} style={{ background: loading ? '#9ca3af' : 'linear-gradient(135deg, #16a34a 0%, #15803d 100%)', boxShadow: loading ? 'none' : '0 4px 12px rgba(22, 163, 74, 0.25)', cursor: loading ? 'not-allowed' : 'pointer' }}>
                 {loading ? 'Placing Order...' : 'Cash on Delivery'}
               </button>
             </div>
