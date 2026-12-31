@@ -14,8 +14,11 @@ const ProductDetail = () => {
 
   useEffect(() => {
     const fetchProduct = async () => {
+      setLoading(true);
+      setProduct(null);
       try {
         const res = await fetch(`/api/products/${id}`);
+        if (!res.ok) return;
         const data = await res.json();
         setProduct(data);
         setSelectedSize(data?.sizes?.[0] || null);

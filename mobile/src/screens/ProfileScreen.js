@@ -14,7 +14,7 @@ import { getMyOrdersAPI } from '../api/orders';
 import { getVendorStatsAPI, getVendorStatusAPI } from '../api/vendors';
 import OrderCard from '../components/OrderCard';
 import VendorSection from '../components/VendorSection';
-import { hydrateAuth, logoutUser } from '../redux/authSlice';
+import { logoutUser, refreshUser } from '../redux/authSlice';
 
 const ROLE_BADGES = {
   admin: { bg: 'bg-purple-100', text: 'text-purple-700' },
@@ -41,6 +41,7 @@ export default function ProfileScreen({ navigation }) {
   const [vendorStats, setVendorStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshingRole, setRefreshingRole] = useState(false);
   const [error, setError] = useState(null);
 
   const loadProfileData = useCallback(async () => {
@@ -82,6 +83,17 @@ export default function ProfileScreen({ navigation }) {
     await loadProfileData();
     setRefreshing(false);
   }, [loadProfileData]);
+
+  const handleRefreshRole = async () => {
+    setRefreshingRole(true);
+    try {
+      await dispatch(refreshUser()).unwrap();
+    } catch (err) {
+      Alert.alert('Refresh Failed', 'Could not refresh your role. Please try again.');
+    } finally {
+      setRefreshingRole(false);
+    }
+  };
 
   const handleLogout = () => {
     Alert.alert('Logout', 'Are you sure you want to sign out?', [
@@ -151,7 +163,8 @@ export default function ProfileScreen({ navigation }) {
         vendorStatus={vendorStatus}
         vendorStats={vendorStats}
         onApplied={(nextStatus) => setVendorStatus(nextStatus)}
-        onRefreshRole={() => dispatch(hydrateAuth())}
+        onRefreshRole={handleRefreshRole}
+        refreshingRole={refreshingRole}
       />
 
       <Text className="text-lg font-bold text-gray-900 mb-3">Order History</Text>

@@ -30,6 +30,21 @@ export const logoutUser = createAsyncThunk('auth/logoutUser', async () => {
   await clearSession();
 });
 
+/** Refresh the authenticated user profile from the server without toggling app hydration. */
+export const refreshUser = createAsyncThunk(
+  'auth/refreshUser',
+  async (_, { getState, rejectWithValue }) => {
+    const { token } = getState().auth;
+    if (!token) {
+      return rejectWithValue('Not authenticated');
+    }
+
+    const freshUser = await getMeAPI();
+    await saveUser(freshUser);
+    return freshUser;
+  }
+);
+
 const initialState = {
   user: null,
   token: null,
@@ -68,6 +83,9 @@ export const authSlice = createSlice({
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
         state.token = null;
+      })
+      .addCase(refreshUser.fulfilled, (state, action) => {
+        state.user = action.payload;
       });
   },
 });

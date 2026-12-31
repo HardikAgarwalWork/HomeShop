@@ -23,6 +23,7 @@ export default function VendorSection({
   vendorStats,
   onApplied,
   onRefreshRole,
+  refreshingRole = false,
 }) {
   const [modalVisible, setModalVisible] = useState(false);
   const [storeName, setStoreName] = useState('');
@@ -116,9 +117,14 @@ export default function VendorSection({
         {status === 'approved' && (
           <TouchableOpacity
             onPress={onRefreshRole}
-            className="bg-green-600 px-3 py-2 rounded-lg"
+            disabled={refreshingRole}
+            className={`px-3 py-2 rounded-lg ${refreshingRole ? 'bg-green-400' : 'bg-green-600'}`}
           >
-            <Text className="text-white text-xs font-bold">Refresh Role</Text>
+            {refreshingRole ? (
+              <ActivityIndicator size="small" color="#fff" />
+            ) : (
+              <Text className="text-white text-xs font-bold">Refresh Role</Text>
+            )}
           </TouchableOpacity>
         )}
       </View>
