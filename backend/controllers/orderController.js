@@ -297,31 +297,46 @@ const getVendorOrders = async (req, res) => {
 
 const updateVendorOrderStatus = async (req, res) => {
   try {
+    const STATUS_ORDER = { Pending: 0, Shipped: 1, Delivered: 2 };
+    const { status } = req.body;
+
+    if (!Object.prototype.hasOwnProperty.call(STATUS_ORDER, status)) {
+      return res.status(400).json({ message: 'Invalid status' });
+    }
+
     const vendor = await Vendor.findOne({ userId: req.user._id });
     if (!vendor) return res.status(404).json({ message: 'Vendor not found' });
 
     const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ message: 'Order not found' });
 
-    const { status } = req.body;
+    const vendorItems = order.items.filter(
+      item => String(item.vendorId) === String(vendor._id)
+    );
 
-    let updated = false;
-    order.items.forEach(item => {
-      if (String(item.vendorId) === String(vendor._id)) {
-        item.status = status;
-        updated = true;
-      }
-    });
-
-    if (!updated) {
+    if (vendorItems.length === 0) {
       return res.status(403).json({ message: 'No items in this order belong to you' });
     }
+
+    const nextRank = STATUS_ORDER[status];
+    const movesBackwards = vendorItems.some(
+      item => (STATUS_ORDER[item.status] ?? 0) > nextRank
+    );
+
+    if (movesBackwards) {
+      return res.status(400).json({ message: 'Status cannot move backwards' });
+    }
+
+    vendorItems.forEach(item => {
+      item.status = status;
+    });
 
     const allDelivered = order.items.every(i => i.status === 'Delivered');
     const allShipped = order.items.every(i => i.status === 'Shipped' || i.status === 'Delivered');
 
     if (allDelivered) order.status = 'Delivered';
     else if (allShipped) order.status = 'Shipped';
+    else order.status = 'Pending';
 
     await order.save();
     res.json({ message: 'Order status updated' });

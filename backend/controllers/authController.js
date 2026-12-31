@@ -1,7 +1,12 @@
+const crypto = require('crypto');
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const sendEmail = require('../utils/sendEmail');
+
+const OTP_EXPIRY_MS = 10 * 60 * 1000;
+const MAX_OTP_ATTEMPTS = 5;
+const RESEND_COOLDOWN_MS = 30 * 1000;
 
 const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 
@@ -22,10 +27,30 @@ const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' });
 };
 
-const createOtpPayload = () => ({
-  otp: Math.floor(100000 + Math.random() * 900000).toString(),
-  otpExpires: Date.now() + 10 * 60 * 1000,
-});
+const hashOtp = (otp) =>
+  crypto
+    .createHmac('sha256', process.env.JWT_SECRET || 'homeshop-otp-fallback-secret')
+    .update(String(otp))
+    .digest('hex');
+
+const isOtpMatch = (storedOtp, candidateOtp) => {
+  if (!storedOtp || !candidateOtp) return false;
+  // Compare hashed OTPs in constant time (supports legacy 6-digit plaintext OTPs if present)
+  const expectedValue = storedOtp.length === 6 ? String(candidateOtp) : hashOtp(candidateOtp);
+  const storedBuf = Buffer.from(String(storedOtp), 'utf8');
+  const candidateBuf = Buffer.from(expectedValue, 'utf8');
+  if (storedBuf.length !== candidateBuf.length) return false;
+  return crypto.timingSafeEqual(storedBuf, candidateBuf);
+};
+
+const createOtpPayload = () => {
+  const otp = crypto.randomInt(100000, 1000000).toString();
+  return {
+    otp,
+    otpHash: hashOtp(otp),
+    otpExpires: new Date(Date.now() + OTP_EXPIRY_MS),
+  };
+};
 
 const sendOtpEmail = async (email, otp, subject = 'Welcome to Home-shop - Your OTP') => {
   const message = `
@@ -61,13 +86,15 @@ const registerUser = async (req, res) => {
 
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
-    const { otp, otpExpires } = createOtpPayload();
+    const { otp, otpHash, otpExpires } = createOtpPayload();
     const user = await User.create({ 
       name: trimmedName,
       email: normalizedEmail, 
       password: hashedPassword,
-      otp,
+      otp: otpHash,
       otpExpires,
+      otpAttempts: 0,
+      otpLastSentAt: new Date(),
       isVerified: false
     });
     if (user) {
@@ -113,12 +140,26 @@ const resendOTP = async (req, res) => {
       return res.status(400).json({ message: 'Email is already verified. Please log in.' });
     }
 
+    if (user.otpLastSentAt) {
+      const elapsedMs = Date.now() - new Date(user.otpLastSentAt).getTime();
+      if (elapsedMs < RESEND_COOLDOWN_MS) {
+        const waitSeconds = Math.ceil((RESEND_COOLDOWN_MS - elapsedMs) / 1000);
+        return res.status(429).json({
+          message: `Please wait ${waitSeconds}s before requesting a new OTP.`,
+        });
+      }
+    }
+
     const prevOtp = user.otp;
     const prevOtpExpires = user.otpExpires;
-    const { otp, otpExpires } = createOtpPayload();
+    const prevOtpAttempts = user.otpAttempts;
+    const prevOtpLastSentAt = user.otpLastSentAt;
+    const { otp, otpHash, otpExpires } = createOtpPayload();
 
-    user.otp = otp;
+    user.otp = otpHash;
     user.otpExpires = otpExpires;
+    user.otpAttempts = 0;
+    user.otpLastSentAt = new Date();
     await user.save();
 
     try {
@@ -126,6 +167,8 @@ const resendOTP = async (req, res) => {
     } catch (emailError) {
       user.otp = prevOtp;
       user.otpExpires = prevOtpExpires;
+      user.otpAttempts = prevOtpAttempts;
+      user.otpLastSentAt = prevOtpLastSentAt;
       await user.save().catch((rollbackErr) =>
         console.error('Failed to roll back OTP after email error:', rollbackErr.message)
       );
@@ -161,29 +204,83 @@ const verifyOTP = async (req, res) => {
             });
         }
 
-        if (user.otp !== trimmedOtp) {
+        if (user.isVerified) {
             return res.status(400).json({
-                message: "Invalid OTP"
+                message: "Email is already verified. Please log in."
             });
         }
 
-        if (user.otpExpires < Date.now()) {
+        if (!user.otp || !user.otpExpires) {
             return res.status(400).json({
-                message: "OTP has expired"
+                message: "No active OTP found. Please request a new OTP."
             });
         }
 
-        user.isVerified = true;
-        user.otp = undefined;
-        user.otpExpires = undefined;
-        await user.save();
+        if (new Date(user.otpExpires).getTime() < Date.now()) {
+            await User.updateOne(
+                { _id: user._id },
+                { $unset: { otp: 1, otpExpires: 1 }, $set: { otpAttempts: 0 } }
+            );
+            return res.status(400).json({
+                message: "OTP has expired. Please request a new OTP."
+            });
+        }
+
+        if ((user.otpAttempts || 0) >= MAX_OTP_ATTEMPTS) {
+            await User.updateOne(
+                { _id: user._id },
+                { $unset: { otp: 1, otpExpires: 1 } }
+            );
+            return res.status(429).json({
+                message: "Too many invalid OTP attempts. Please request a new OTP."
+            });
+        }
+
+        if (!isOtpMatch(user.otp, trimmedOtp)) {
+            const updatedUser = await User.findOneAndUpdate(
+                { _id: user._id, otp: user.otp, otpAttempts: { $lt: MAX_OTP_ATTEMPTS } },
+                { $inc: { otpAttempts: 1 } },
+                { new: true }
+            );
+
+            const attemptsUsed = updatedUser ? updatedUser.otpAttempts : MAX_OTP_ATTEMPTS;
+            if (attemptsUsed >= MAX_OTP_ATTEMPTS) {
+                await User.updateOne(
+                    { _id: user._id },
+                    { $unset: { otp: 1, otpExpires: 1 } }
+                );
+                return res.status(429).json({
+                    message: "Too many invalid OTP attempts. Please request a new OTP."
+                });
+            }
+
+            const remaining = MAX_OTP_ATTEMPTS - attemptsUsed;
+            return res.status(400).json({
+                message: `Invalid OTP. ${remaining} attempt(s) remaining.`
+            });
+        }
+
+        const verifiedUser = await User.findOneAndUpdate(
+            { _id: user._id, otp: user.otp, otpAttempts: { $lt: MAX_OTP_ATTEMPTS } },
+            {
+                $set: { isVerified: true, otpAttempts: 0 },
+                $unset: { otp: 1, otpExpires: 1, otpLastSentAt: 1 }
+            },
+            { new: true }
+        );
+
+        if (!verifiedUser) {
+            return res.status(429).json({
+                message: "Too many invalid OTP attempts. Please request a new OTP."
+            });
+        }
 
         res.json({
-            _id: user._id,
-            name: user.name,
-            email: user.email,
-            role: user.role,
-            token: generateToken(user._id)
+            _id: verifiedUser._id,
+            name: verifiedUser.name,
+            email: verifiedUser.email,
+            role: verifiedUser.role,
+            token: generateToken(verifiedUser._id)
         });
 
     } catch (error) {
@@ -270,7 +367,7 @@ const getMe = async (req, res) => {
 
 const getUsers = async (req, res) => {
   try {
-    const users = await User.find({}).select('-password');
+    const users = await User.find({}).select('-password -otp -otpExpires -otpAttempts -otpLastSentAt');
     res.json(users);
   } catch (error) {
     res.status(500).json({ message: error.message });

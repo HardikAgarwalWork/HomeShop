@@ -2,6 +2,8 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import ProtectedRoute from './components/ProtectedRoute';
+import ErrorBoundary from './components/ErrorBoundary';
 import Home from './pages/Home';
 import Shop from './pages/Shop';
 import ProductDetail from './pages/ProductDetail';
@@ -33,36 +35,51 @@ function App() {
     <Router>
       <Navbar />
       <div className="main-content">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/shop" element={<Shop />} />
-          <Route path="/product/:id" element={<ProductDetail />} />
-          <Route path="/cart" element={<Cart />} />
-          <Route path="/checkout" element={<Checkout />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/apply-vendor" element={<ApplyVendor />} />
-          <Route path="/ordersuccess" element={<OrderSuccess />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/disclaimer" element={<Disclaimer />} />
-          <Route path="/return" element={<ReturnPolicy />} />
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/admin/add-product" element={<AddProduct />} />
-          <Route path="/admin/products" element={<AdminProducts />} />
-          <Route path="/admin/edit-product/:id" element={<EditProduct />} />
-          <Route path="/admin/orders" element={<AdminOrders />} />
-          <Route path="/admin/users" element={<AdminUsers />} />
-          <Route path="/admin/vendors" element={<AdminVendors />} />
+        <ErrorBoundary>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/shop" element={<Shop />} />
+            <Route path="/product/:id" element={<ProductDetail />} />
+            <Route path="/cart" element={<Cart />} />
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/apply-vendor" element={<ApplyVendor />} />
+            <Route path="/ordersuccess" element={<OrderSuccess />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/disclaimer" element={<Disclaimer />} />
+            <Route path="/return" element={<ReturnPolicy />} />
+            <Route path="/verify-otp" element={<VerifyOTP />} />
 
-          <Route path="/vendor/dashboard" element={<VendorDashboard />} />
-          <Route path="/vendor/add-product" element={<VendorAddProduct />} />
-          <Route path="/vendor/edit-product/:id" element={<EditProduct />} />
-          <Route path="/vendor/products" element={<VendorProducts />} />
-          <Route path="/vendor/orders" element={<VendorOrders />} />
+            <Route element={<ProtectedRoute role="admin" />}>
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/add-product" element={<AddProduct />} />
+              <Route path="/admin/products" element={<AdminProducts />} />
+              <Route path="/admin/edit-product/:id" element={<EditProduct />} />
+              <Route path="/admin/orders" element={<AdminOrders />} />
+              <Route path="/admin/users" element={<AdminUsers />} />
+              <Route path="/admin/vendors" element={<AdminVendors />} />
+            </Route>
 
-          <Route path="/verify-otp" element={<VerifyOTP />} />
-        </Routes>
+            <Route element={<ProtectedRoute role="vendor" />}>
+              <Route path="/vendor/dashboard" element={<VendorDashboard />} />
+              <Route path="/vendor/add-product" element={<VendorAddProduct />} />
+              <Route path="/vendor/edit-product/:id" element={<EditProduct />} />
+              <Route path="/vendor/products" element={<VendorProducts />} />
+              <Route path="/vendor/orders" element={<VendorOrders />} />
+            </Route>
+
+            <Route
+              path="*"
+              element={
+                <div style={{ textAlign: 'center', padding: '60px 20px', color: '#0f172a' }}>
+                  <h2>Page not found</h2>
+                </div>
+              }
+            />
+          </Routes>
+        </ErrorBoundary>
       </div>
       <Footer />
     </Router>

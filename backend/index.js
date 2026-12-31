@@ -8,6 +8,7 @@ dotenv.config();
 connectDB();
 
 const app = express();
+app.set('trust proxy', 1);
 
 // Set CORS for frontend URL / allow single-node deploy
 app.use(cors({

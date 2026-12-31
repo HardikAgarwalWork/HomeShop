@@ -55,7 +55,7 @@ const approveVendor = async (req, res) => {
     await vendor.save();
 
     const user = await User.findById(vendor.userId);
-    if (user) {
+    if (user && user.role === 'user') {
       user.role = 'vendor';
       await user.save();
     }
@@ -66,15 +66,22 @@ const approveVendor = async (req, res) => {
   }
 };
 
-// Admin rejects/deletes a vendor application
+// Admin rejects/deletes a pending vendor application
 const rejectVendor = async (req, res) => {
   try {
-    const vendor = await Vendor.findById(req.params.id);
-    if (!vendor) {
+    const deletedVendor = await Vendor.findOneAndDelete({
+      _id: req.params.id,
+      isApproved: false,
+    });
+
+    if (!deletedVendor) {
+      const existing = await Vendor.findById(req.params.id);
+      if (existing && existing.isApproved) {
+        return res.status(400).json({ message: 'Cannot reject an already approved vendor.' });
+      }
       return res.status(404).json({ message: 'Vendor application not found' });
     }
 
-    await vendor.deleteOne();
     res.json({ message: 'Vendor application rejected' });
   } catch (error) {
     res.status(500).json({ message: error.message });
