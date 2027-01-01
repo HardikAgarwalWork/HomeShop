@@ -1,16 +1,22 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Image,
+  Pressable,
+  RefreshControl,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useDispatch, useSelector } from 'react-redux';
+import PrimaryButton from '../components/PrimaryButton';
+import { CARD_SHADOW, COLORS } from '../constants/theme';
 import {
   clearCart,
   removeFromCart,
+  syncCartOnLogin,
   updateQuantity,
 } from '../redux/cartSlice';
 
@@ -19,13 +25,25 @@ const getItemKey = (item, index) =>
 
 export default function CartScreen({ navigation }) {
   const dispatch = useDispatch();
-  const cartItems = useSelector((state) => state.cart.cartItems);
+  const { cartItems, loading, error } = useSelector((state) => state.cart);
+  const [refreshing, setRefreshing] = useState(false);
 
   const totalItems = cartItems.reduce((sum, item) => sum + (item.qty || 1), 0);
   const totalPrice = cartItems.reduce(
     (sum, item) => sum + Number(item.price || 0) * (item.qty || 1),
     0
   );
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await dispatch(syncCartOnLogin()).unwrap();
+    } catch {
+      // Error state is handled in cartSlice
+    } finally {
+      setRefreshing(false);
+    }
+  }, [dispatch]);
 
   const handleQtyChange = (item, nextQty) => {
     if (nextQty <= 0) {
@@ -82,53 +100,128 @@ export default function CartScreen({ navigation }) {
     ]);
   };
 
+  if (loading && cartItems.length === 0) {
+    return (
+      <View className="flex-1 items-center justify-center bg-surface-bg p-4">
+        <ActivityIndicator size="large" color={COLORS.primary} />
+        <Text className="text-ink-muted text-sm font-medium mt-3">
+          Loading your cart...
+        </Text>
+      </View>
+    );
+  }
+
+  if (error && cartItems.length === 0) {
+    return (
+      <View className="flex-1 items-center justify-center bg-surface-bg p-4">
+        <View
+          style={CARD_SHADOW}
+          className="w-full bg-surface-card rounded-xl border border-danger-border p-6 items-center"
+        >
+          <Ionicons name="alert-circle-outline" size={40} color={COLORS.danger} />
+          <Text className="text-ink text-base font-bold mt-3 mb-1 text-center">
+            Could not load cart
+          </Text>
+          <Text className="text-danger text-sm text-center mb-5">{error}</Text>
+          <PrimaryButton
+            title="Try Again"
+            onPress={() => dispatch(syncCartOnLogin())}
+            className="px-6"
+          />
+        </View>
+      </View>
+    );
+  }
+
   if (cartItems.length === 0) {
     return (
-      <View className="flex-1 items-center justify-center bg-gray-50 p-6">
-        <Text className="text-xl font-bold text-gray-800 mb-2">
-          Your Cart is Empty
-        </Text>
-        <Text className="text-sm text-gray-500 text-center mb-6">
-          Browse products on Home and add items to your cart.
-        </Text>
-        <TouchableOpacity
-          onPress={() => navigation.navigate('Home')}
-          className="bg-blue-600 px-6 py-3 rounded-xl"
+      <View className="flex-1 items-center justify-center bg-surface-bg p-4">
+        <View
+          style={CARD_SHADOW}
+          className="w-full bg-surface-card rounded-xl border border-surface-border p-6 items-center"
         >
-          <Text className="text-white font-bold text-sm">Start Shopping</Text>
-        </TouchableOpacity>
+          <View className="w-16 h-16 rounded-full bg-primary-soft border border-primary-border items-center justify-center mb-4">
+            <Ionicons name="cart-outline" size={32} color={COLORS.primary} />
+          </View>
+          <Text className="text-xl font-bold text-ink mb-1.5 text-center">
+            Your Cart is Empty
+          </Text>
+          <Text className="text-sm text-ink-muted text-center mb-6 leading-5">
+            Browse products on Home and add items to get started.
+          </Text>
+          <PrimaryButton
+            title="Start Shopping"
+            onPress={() => navigation.navigate('Home')}
+            className="px-6"
+          />
+        </View>
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-gray-50">
+    <View className="flex-1 bg-surface-bg">
+      {/* Top Bar: Item Count & Clear Cart */}
       <View className="flex-row justify-between items-center px-4 pt-3 pb-1">
-        <Text className="text-sm text-gray-600 font-medium">
+        <Text className="text-sm text-ink-muted font-semibold">
           {totalItems} {totalItems === 1 ? 'item' : 'items'} in cart
         </Text>
-        <TouchableOpacity onPress={handleClearCart}>
-          <Text className="text-xs font-semibold text-red-600">Clear Cart</Text>
-        </TouchableOpacity>
+        <Pressable
+          onPress={handleClearCart}
+          className="min-h-[44px] px-3 justify-center rounded-lg"
+        >
+          <Text className="text-xs font-bold text-danger">Clear Cart</Text>
+        </Pressable>
       </View>
+
+      {error ? (
+        <View className="mx-4 mb-2 px-3.5 py-2.5 bg-danger-soft border border-danger-border rounded-xl flex-row items-center justify-between">
+          <Text className="text-xs font-medium text-danger flex-1 pr-2">
+            {error}
+          </Text>
+          <Pressable
+            onPress={() => dispatch(syncCartOnLogin())}
+            className="min-h-[44px] px-2 justify-center"
+          >
+            <Text className="text-xs font-bold text-danger underline">Retry</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <FlatList
         data={cartItems}
         keyExtractor={getItemKey}
-        contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
+        contentContainerStyle={{ padding: 16, paddingTop: 6, paddingBottom: 132 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[COLORS.primary]}
+            tintColor={COLORS.primary}
+          />
+        }
         renderItem={({ item }) => {
           const maxReached =
             typeof item.stock === 'number' && item.qty >= item.stock;
+          const variantText = [
+            item.selectedSize ? `Size: ${item.selectedSize}` : null,
+            item.selectedColor ? `Color: ${item.selectedColor}` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ');
 
           return (
-            <View className="bg-white rounded-xl border border-gray-200 p-3.5 mb-3 flex-row">
-              <TouchableOpacity
+            <View
+              style={CARD_SHADOW}
+              className="bg-surface-card rounded-xl border border-surface-border p-3.5 mb-3 flex-row"
+            >
+              <Pressable
                 onPress={() =>
                   navigation.navigate('ProductDetail', {
                     productId: item.productId,
                   })
                 }
-                className="w-24 h-24 rounded-lg overflow-hidden bg-gray-100 mr-3.5"
+                className="w-24 h-24 rounded-lg overflow-hidden bg-surface-bg border border-surface-border mr-3.5"
               >
                 <Image
                   source={{
@@ -137,11 +230,11 @@ export default function CartScreen({ navigation }) {
                   className="w-full h-full"
                   resizeMode="cover"
                 />
-              </TouchableOpacity>
+              </Pressable>
 
               <View className="flex-1 justify-between">
                 <View>
-                  <TouchableOpacity
+                  <Pressable
                     onPress={() =>
                       navigation.navigate('ProductDetail', {
                         productId: item.productId,
@@ -149,65 +242,64 @@ export default function CartScreen({ navigation }) {
                     }
                   >
                     <Text
-                      className="text-sm font-bold text-gray-900 mb-1"
+                      className="text-sm font-bold text-ink mb-1 leading-5"
                       numberOfLines={2}
                     >
                       {item.name}
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
 
-                  {(item.selectedSize || item.selectedColor) && (
-                    <Text className="text-xs text-gray-500 mb-1">
-                      {[
-                        item.selectedSize ? `Size: ${item.selectedSize}` : null,
-                        item.selectedColor ? `Color: ${item.selectedColor}` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
+                  {variantText ? (
+                    <Text className="text-xs text-ink-muted mb-1">
+                      {variantText}
                     </Text>
-                  )}
+                  ) : null}
 
-                  <Text className="text-base font-bold text-blue-600">
+                  <Text className="text-base font-bold text-primary">
                     ₹{(Number(item.price || 0) * (item.qty || 1)).toFixed(2)}
                   </Text>
                 </View>
 
-                <View className="flex-row items-center justify-between mt-2">
-                  <View className="flex-row items-center border border-gray-300 rounded-lg overflow-hidden">
-                    <TouchableOpacity
+                <View className="flex-row items-center justify-between mt-3">
+                  {/* Quantity - / + Stepper */}
+                  <View className="flex-row items-center border border-surface-border rounded-lg overflow-hidden bg-surface-card">
+                    <Pressable
                       onPress={() => handleQtyChange(item, item.qty - 1)}
-                      className="px-3 py-1 bg-gray-100"
+                      className="min-w-[44px] min-h-[44px] items-center justify-center bg-surface-bg"
+                      accessibilityLabel="Decrease quantity"
                     >
-                      <Text className="text-sm font-bold text-gray-700">−</Text>
-                    </TouchableOpacity>
-                    <Text className="px-3.5 py-1 text-sm font-semibold text-gray-900">
+                      <Text className="text-base font-bold text-ink">−</Text>
+                    </Pressable>
+                    <Text className="px-3 text-sm font-bold text-ink">
                       {item.qty}
                     </Text>
-                    <TouchableOpacity
+                    <Pressable
                       onPress={() => handleQtyChange(item, item.qty + 1)}
                       disabled={maxReached}
-                      className={`px-3 py-1 ${
-                        maxReached ? 'bg-gray-50' : 'bg-gray-100'
-                      }`}
+                      className="min-w-[44px] min-h-[44px] items-center justify-center bg-surface-bg"
+                      accessibilityLabel="Increase quantity"
                     >
                       <Text
-                        className={`text-sm font-bold ${
-                          maxReached ? 'text-gray-300' : 'text-gray-700'
+                        className={`text-base font-bold ${
+                          maxReached ? 'text-ink-muted/40' : 'text-ink'
                         }`}
                       >
                         +
                       </Text>
-                    </TouchableOpacity>
+                    </Pressable>
                   </View>
 
-                  <TouchableOpacity
+                  {/* Remove Button */}
+                  <Pressable
                     onPress={() => handleRemove(item)}
-                    className="px-2.5 py-1.5"
+                    className="min-h-[44px] px-3 rounded-lg bg-danger-soft border border-danger-border flex-row items-center justify-center"
+                    accessibilityLabel={`Remove ${item.name}`}
                   >
-                    <Text className="text-xs font-semibold text-red-600">
+                    <Ionicons name="trash-outline" size={14} color={COLORS.danger} />
+                    <Text className="text-xs font-bold text-danger ml-1">
                       Remove
                     </Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
               </View>
             </View>
@@ -215,25 +307,23 @@ export default function CartScreen({ navigation }) {
         }}
       />
 
-      {/* Sticky Bottom Summary */}
-      <View className="absolute bottom-0 left-0 right-0 bg-white border-t border-gray-200 px-5 py-3.5">
+      {/* Sticky Bottom Summary & Checkout */}
+      <View className="absolute bottom-0 left-0 right-0 bg-surface-card border-t border-surface-border px-4 py-3">
         <View className="flex-row justify-between items-center mb-3">
-          <Text className="text-sm font-medium text-gray-600">
-            Subtotal ({totalItems} {totalItems === 1 ? 'item' : 'items'})
+          <Text className="text-sm font-medium text-ink-muted">
+            Total ({totalItems} {totalItems === 1 ? 'item' : 'items'})
           </Text>
-          <Text className="text-xl font-extrabold text-gray-900">
+          <Text className="text-xl font-extrabold text-ink">
             ₹{totalPrice.toFixed(2)}
           </Text>
         </View>
 
-        <TouchableOpacity
+        <PrimaryButton
+          title="Checkout →"
           onPress={() => navigation.navigate('Checkout')}
-          className="bg-blue-600 py-3.5 rounded-xl items-center"
-        >
-          <Text className="text-white font-bold text-base">
-            Proceed to Checkout
-          </Text>
-        </TouchableOpacity>
+          className="min-h-[48px]"
+          textClassName="text-base"
+        />
       </View>
     </View>
   );

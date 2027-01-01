@@ -1,31 +1,41 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { Alert, Pressable, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useDispatch } from 'react-redux';
 import { loginAPI, resendOtpAPI } from '../api/auth';
 import { saveSession } from '../api/authStorage';
+import AuthLayout from '../components/AuthLayout';
+import PrimaryButton from '../components/PrimaryButton';
+import { COLORS } from '../constants/theme';
 import { setCredentials } from '../redux/authSlice';
 
 export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [focusedField, setFocusedField] = useState(null);
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const dispatch = useDispatch();
 
   const handleLogin = async () => {
-    if (!email || !password) {
-      Alert.alert('Error', 'Please fill all fields');
+    if (!email.trim() || !password) {
+      setError('Please enter both your email and password.');
       return;
     }
+
+    setError(null);
     setLoading(true);
     try {
-      const data = await loginAPI(email, password);
+      const data = await loginAPI(email.trim(), password);
       await saveSession(data.user, data.token);
       dispatch(setCredentials({ user: data.user, token: data.token }));
-    } catch (error) {
-      console.error(error);
-      const errData = error.response?.data;
+    } catch (err) {
+      console.error(err);
+      const errData = err.response?.data;
       if (errData?.needsVerification) {
         const verifyEmail = errData.email || email.trim();
+        setError(errData.message || 'Please verify your email before signing in.');
         Alert.alert(
           'Email Not Verified',
           errData.message || 'Please verify your email first.',
@@ -45,7 +55,7 @@ export default function LoginScreen({ navigation }) {
           ]
         );
       } else {
-        Alert.alert('Login Failed', errData?.message || 'Something went wrong');
+        setError(errData?.message || 'Unable to sign in. Please check your credentials.');
       }
     } finally {
       setLoading(false);
@@ -53,44 +63,81 @@ export default function LoginScreen({ navigation }) {
   };
 
   return (
-    <View className="flex-1 justify-center p-6 bg-white">
-      <Text className="text-3xl font-bold text-center text-blue-600 mb-8">Login</Text>
-      
+    <AuthLayout
+      title="Login"
+      subtitle="Sign in to continue shopping"
+      error={error}
+    >
+      <Text className="text-xs font-semibold text-ink mb-1.5">Email</Text>
       <TextInput
-        className="bg-gray-100 p-4 rounded-lg mb-4 text-gray-800"
-        placeholder="Email"
+        className={`bg-surface-card min-h-[44px] px-3.5 py-2.5 rounded-lg border mb-4 text-ink text-sm ${
+          focusedField === 'email' ? 'border-primary' : 'border-surface-border'
+        }`}
+        placeholder="you@example.com"
+        placeholderTextColor={COLORS.muted}
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(text) => {
+          if (error) setError(null);
+          setEmail(text);
+        }}
+        onFocus={() => setFocusedField('email')}
+        onBlur={() => setFocusedField(null)}
         autoCapitalize="none"
         keyboardType="email-address"
+        editable={!loading}
       />
-      
-      <TextInput
-        className="bg-gray-100 p-4 rounded-lg mb-6 text-gray-800"
-        placeholder="Password"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-      />
-      
-      <TouchableOpacity 
-        className="bg-blue-600 p-4 rounded-lg items-center"
+
+      <Text className="text-xs font-semibold text-ink mb-1.5">Password</Text>
+      <View
+        className={`flex-row items-center bg-surface-card min-h-[44px] pl-3.5 pr-1 rounded-lg border mb-5 ${
+          focusedField === 'password' ? 'border-primary' : 'border-surface-border'
+        }`}
+      >
+        <TextInput
+          className="flex-1 py-2.5 text-ink text-sm"
+          placeholder="Enter your password"
+          placeholderTextColor={COLORS.muted}
+          value={password}
+          onChangeText={(text) => {
+            if (error) setError(null);
+            setPassword(text);
+          }}
+          onFocus={() => setFocusedField('password')}
+          onBlur={() => setFocusedField(null)}
+          secureTextEntry={!showPassword}
+          editable={!loading}
+        />
+        <Pressable
+          onPress={() => setShowPassword((prev) => !prev)}
+          className="min-w-[44px] min-h-[44px] items-center justify-center"
+          accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+        >
+          <Ionicons
+            name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+            size={20}
+            color={COLORS.muted}
+          />
+        </Pressable>
+      </View>
+
+      <PrimaryButton
+        title="Sign In"
         onPress={handleLogin}
+        loading={loading}
+        className="min-h-[48px]"
+        textClassName="text-base"
+      />
+
+      <Pressable
+        className="min-h-[44px] mt-4 items-center justify-center"
+        onPress={() => navigation.navigate('Register')}
         disabled={loading}
       >
-        {loading ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text className="text-white font-bold text-lg">Sign In</Text>
-        )}
-      </TouchableOpacity>
-
-      <TouchableOpacity 
-        className="mt-6 items-center"
-        onPress={() => navigation.navigate('Register')}
-      >
-        <Text className="text-blue-500">Don't have an account? Sign Up</Text>
-      </TouchableOpacity>
-    </View>
+        <Text className="text-sm text-ink-muted">
+          Don't have an account?{' '}
+          <Text className="text-primary font-bold">Register</Text>
+        </Text>
+      </Pressable>
+    </AuthLayout>
   );
 }

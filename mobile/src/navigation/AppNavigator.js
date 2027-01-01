@@ -1,11 +1,14 @@
 import React, { useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Image, Text, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { NavigationContainer } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
 
 import { setUnauthorizedHandler } from '../api/apiClient';
+import { COLORS } from '../constants/theme';
 import { hydrateAuth, logoutUser } from '../redux/authSlice';
 import { syncCartOnLogin } from '../redux/cartSlice';
 import HomeScreen from '../screens/HomeScreen';
@@ -21,27 +24,109 @@ import VerifyOTPScreen from '../screens/VerifyOTPScreen';
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 
+function BrandHeaderTitle() {
+  return (
+    <View className="flex-row items-center">
+      <Image
+        source={require('../../assets/home-shop.png')}
+        className="w-8 h-8 rounded-lg mr-2.5"
+        resizeMode="cover"
+      />
+      <Text className="text-xl font-bold text-ink tracking-tight">
+        HomeShop<Text className="text-primary">.</Text>
+      </Text>
+    </View>
+  );
+}
+
+const TAB_ICONS = {
+  Home: { active: 'home', inactive: 'home-outline' },
+  Cart: { active: 'cart', inactive: 'cart-outline' },
+  Profile: { active: 'person', inactive: 'person-outline' },
+};
+
 function MainTabs() {
+  const insets = useSafeAreaInsets();
   const cartItems = useSelector((state) => state.cart.cartItems);
   const totalCartQty = cartItems.reduce((sum, item) => sum + (item.qty || 1), 0);
 
   return (
     <Tab.Navigator
-      screenOptions={{
+      screenOptions={({ route }) => ({
         headerShown: true,
-        tabBarActiveTintColor: '#3b82f6', // Tailwind blue-500
-        tabBarInactiveTintColor: 'gray',
-      }}
+        headerStyle: {
+          backgroundColor: COLORS.card,
+          borderBottomWidth: 1,
+          borderBottomColor: COLORS.border,
+          elevation: 0,
+          shadowOpacity: 0,
+        },
+        headerTitleStyle: {
+          color: COLORS.ink,
+          fontWeight: '700',
+          fontSize: 18,
+        },
+        headerTintColor: COLORS.ink,
+        tabBarActiveTintColor: COLORS.primary,
+        tabBarInactiveTintColor: COLORS.muted,
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '600',
+        },
+        tabBarItemStyle: {
+          minHeight: 48,
+        },
+        tabBarStyle: {
+          backgroundColor: COLORS.card,
+          borderTopWidth: 1,
+          borderTopColor: COLORS.border,
+          height: 58 + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: Math.max(insets.bottom, 6),
+        },
+        tabBarIcon: ({ focused, color, size }) => {
+          const iconSet = TAB_ICONS[route.name] || TAB_ICONS.Home;
+          return (
+            <Ionicons
+              name={focused ? iconSet.active : iconSet.inactive}
+              size={size}
+              color={color}
+            />
+          );
+        },
+      })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{
+          headerTitle: () => <BrandHeaderTitle />,
+          headerTitleAlign: 'left',
+        }}
+      />
       <Tab.Screen
         name="Cart"
         component={CartScreen}
         options={{
+          title: 'Cart',
+          headerTitle: 'Shopping Cart',
           tabBarBadge: totalCartQty > 0 ? totalCartQty : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: COLORS.primary,
+            color: COLORS.card,
+            fontSize: 11,
+            fontWeight: '700',
+          },
         }}
       />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{
+          title: 'Profile',
+          headerTitle: 'My Profile',
+        }}
+      />
     </Tab.Navigator>
   );
 }
@@ -69,15 +154,23 @@ export default function AppNavigator() {
 
   if (isHydrating) {
     return (
-      <View className="flex-1 items-center justify-center bg-white">
-        <ActivityIndicator size="large" color="#2563eb" />
+      <View className="flex-1 items-center justify-center bg-surface-bg">
+        <ActivityIndicator size="large" color={COLORS.primary} />
       </View>
     );
   }
 
   return (
     <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator
+        screenOptions={{
+          headerShown: false,
+          headerStyle: { backgroundColor: COLORS.card },
+          headerTintColor: COLORS.ink,
+          headerTitleStyle: { fontWeight: '700', color: COLORS.ink },
+          headerShadowVisible: true,
+        }}
+      >
         {token == null ? (
           <>
             <Stack.Screen name="Login" component={LoginScreen} />

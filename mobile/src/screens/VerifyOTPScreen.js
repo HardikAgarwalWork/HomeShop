@@ -1,8 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useDispatch } from 'react-redux';
 import { resendOtpAPI, verifyOtpAPI } from '../api/auth';
 import { saveSession } from '../api/authStorage';
+import AuthLayout from '../components/AuthLayout';
+import PrimaryButton from '../components/PrimaryButton';
+import { COLORS } from '../constants/theme';
 import { setCredentials } from '../redux/authSlice';
 
 const RESEND_COOLDOWN_SECONDS = 30;
@@ -10,6 +21,8 @@ const RESEND_COOLDOWN_SECONDS = 30;
 export default function VerifyOTPScreen({ route, navigation }) {
   const email = route.params?.email || '';
   const [otp, setOtp] = useState('');
+  const [focused, setFocused] = useState(false);
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
@@ -23,47 +36,6 @@ export default function VerifyOTPScreen({ route, navigation }) {
     return () => clearInterval(timer);
   }, [cooldown]);
 
-  const handleVerify = async () => {
-    if (!email) {
-      Alert.alert('Error', 'Missing email address. Please register again.');
-      navigation.goBack();
-      return;
-    }
-    if (!otp.trim()) {
-      Alert.alert('Error', 'Please enter the OTP');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const data = await verifyOtpAPI(email, otp.trim());
-      await saveSession(data.user, data.token);
-      dispatch(setCredentials({ user: data.user, token: data.token }));
-    } catch (error) {
-      console.error(error);
-      Alert.alert('Verification Failed', error.response?.data?.message || 'Invalid OTP');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleResendOtp = async () => {
-    if (cooldown > 0 || resending || !email) return;
-
-    setResending(true);
-    try {
-      const data = await resendOtpAPI(email);
-      setOtp('');
-      setCooldown(RESEND_COOLDOWN_SECONDS);
-      Alert.alert('OTP Sent', data.message || 'A new OTP has been sent to your email.');
-    } catch (error) {
-      console.error(error);
-      Alert.alert('Resend Failed', error.response?.data?.message || 'Could not resend OTP');
-    } finally {
-      setResending(false);
-    }
-  };
-
   const handleBack = () => {
     if (navigation.canGoBack()) {
       navigation.goBack();
@@ -72,76 +44,141 @@ export default function VerifyOTPScreen({ route, navigation }) {
     }
   };
 
-  return (
-    <View className="flex-1 bg-white p-6">
-      {/* Top Back Button */}
-      <TouchableOpacity
-        onPress={handleBack}
-        disabled={loading || resending}
-        className="self-start mt-8 py-2 pr-4"
+  const handleVerify = async () => {
+    if (!email) {
+      setError('Missing email address. Please register again.');
+      return;
+    }
+    if (!otp.trim()) {
+      setError('Please enter the 6-digit OTP.');
+      return;
+    }
+
+    setError(null);
+    setLoading(true);
+    try {
+      const data = await verifyOtpAPI(email, otp.trim());
+      await saveSession(data.user, data.token);
+      dispatch(setCredentials({ user: data.user, token: data.token }));
+    } catch (err) {
+      console.error(err);
+      setError(err.response?.data?.message || 'Invalid OTP. Please check and try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (cooldown > 0 || resending || !email) return;
+
+    setError(null);
+    setResending(true);
+    try {
+      const data = await resendOtpAPI(email);
+      setOtp('');
+      setCooldown(RESEND_COOLDOWN_SECONDS);
+      Alert.alert('OTP Sent', data.message || 'A new OTP has been sent to your email.');
+    } catch (err) {
+      console.error(err);
+      setError(err.response?.data?.message || 'Could not resend OTP. Please try again.');
+    } finally {
+      setResending(false);
+    }
+  };
+
+  const backButton = (
+    <Pressable
+      onPress={handleBack}
+      disabled={loading || resending}
+      className="self-start min-h-[44px] flex-row items-center pr-4"
+    >
+      <Ionicons name="arrow-back" size={18} color={COLORS.primary} />
+      <Text className="text-primary font-bold text-sm ml-1.5">Back</Text>
+    </Pressable>
+  );
+
+  if (!email) {
+    return (
+      <AuthLayout
+        title="Email Required"
+        subtitle="No email address was provided for OTP verification."
+        topLeft={backButton}
       >
-        <Text className="text-blue-600 font-semibold text-base">← Back</Text>
-      </TouchableOpacity>
-
-      <View className="flex-1 justify-center">
-        <Text className="text-3xl font-bold text-center text-blue-600 mb-3">Verify OTP</Text>
-        <Text className="text-center text-gray-500 mb-8">
-          Enter the 6-digit OTP sent to{'\n'}
-          <Text className="font-semibold text-gray-700">{email}</Text>
-        </Text>
-
-        <TextInput
-          className="bg-gray-100 p-4 rounded-lg mb-6 text-gray-800 text-center text-2xl tracking-widest"
-          placeholder="------"
-          value={otp}
-          onChangeText={setOtp}
-          keyboardType="number-pad"
-          maxLength={6}
+        <PrimaryButton
+          title="Back to Register"
+          onPress={() => navigation.navigate('Register')}
+          className="min-h-[48px]"
+          textClassName="text-base"
         />
+      </AuthLayout>
+    );
+  }
 
-        <TouchableOpacity
-          className="bg-blue-600 p-4 rounded-lg items-center"
-          onPress={handleVerify}
-          disabled={loading || resending}
+  return (
+    <AuthLayout
+      title="Verify OTP"
+      subtitle={`Enter the 6-digit OTP sent to\n${email}`}
+      error={error}
+      topLeft={backButton}
+    >
+      <Text className="text-xs font-semibold text-ink mb-1.5">6-Digit OTP</Text>
+      <TextInput
+        className={`bg-surface-card min-h-[52px] px-4 py-3 rounded-lg border mb-5 text-ink text-center text-2xl font-bold tracking-widest ${
+          focused ? 'border-primary' : 'border-surface-border'
+        }`}
+        placeholder="------"
+        placeholderTextColor={COLORS.muted}
+        value={otp}
+        onChangeText={(text) => {
+          if (error) setError(null);
+          setOtp(text);
+        }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        keyboardType="number-pad"
+        maxLength={6}
+        editable={!loading && !resending}
+      />
+
+      <PrimaryButton
+        title="Verify & Login"
+        onPress={handleVerify}
+        loading={loading}
+        disabled={resending}
+        className="min-h-[48px]"
+        textClassName="text-base"
+      />
+
+      <View className="mt-4 items-center">
+        <Pressable
+          onPress={handleResendOtp}
+          disabled={cooldown > 0 || resending || loading}
+          className="min-h-[44px] px-4 items-center justify-center"
         >
-          {loading ? (
-            <ActivityIndicator color="#fff" />
+          {resending ? (
+            <ActivityIndicator size="small" color={COLORS.primary} />
           ) : (
-            <Text className="text-white font-bold text-lg">Verify & Login</Text>
-          )}
-        </TouchableOpacity>
-
-        {/* Resend OTP Section */}
-        <View className="mt-6 items-center">
-          <TouchableOpacity
-            onPress={handleResendOtp}
-            disabled={cooldown > 0 || resending || loading}
-            className="py-2 px-4"
-          >
-            {resending ? (
-              <ActivityIndicator size="small" color="#2563eb" />
-            ) : (
-              <Text
-                className={`font-semibold ${
-                  cooldown > 0 ? 'text-gray-400' : 'text-blue-600'
-                }`}
-              >
-                {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
-              </Text>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => navigation.navigate('Login')}
-            disabled={loading || resending}
-            className="mt-3 py-2"
-          >
-            <Text className="text-gray-500 text-sm">
-              Already verified? <Text className="text-blue-500 font-semibold">Back to Sign In</Text>
+            <Text
+              className={`text-sm font-bold ${
+                cooldown > 0 ? 'text-ink-muted' : 'text-primary'
+              }`}
+            >
+              {cooldown > 0 ? `Resend OTP in ${cooldown}s` : 'Resend OTP'}
             </Text>
-          </TouchableOpacity>
-        </View>
+          )}
+        </Pressable>
+
+        <Pressable
+          onPress={() => navigation.navigate('Login')}
+          disabled={loading || resending}
+          className="min-h-[44px] px-4 items-center justify-center"
+        >
+          <Text className="text-ink-muted text-sm">
+            Already verified?{' '}
+            <Text className="text-primary font-bold">Sign In</Text>
+          </Text>
+        </Pressable>
       </View>
-    </View>
+    </AuthLayout>
   );
 }

@@ -3,23 +3,35 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Pressable,
   RefreshControl,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useDispatch, useSelector } from 'react-redux';
 import { getMyOrdersAPI } from '../api/orders';
 import { getVendorStatsAPI, getVendorStatusAPI } from '../api/vendors';
 import OrderCard from '../components/OrderCard';
+import PrimaryButton from '../components/PrimaryButton';
 import VendorSection from '../components/VendorSection';
+import { CARD_SHADOW, COLORS } from '../constants/theme';
 import { logoutUser, refreshUser } from '../redux/authSlice';
 
 const ROLE_BADGES = {
-  admin: { bg: 'bg-purple-100', text: 'text-purple-700' },
-  vendor: { bg: 'bg-emerald-100', text: 'text-emerald-700' },
-  user: { bg: 'bg-blue-100', text: 'text-blue-700' },
+  admin: {
+    container: 'bg-surface-bg border-surface-border',
+    text: 'text-ink',
+  },
+  vendor: {
+    container: 'bg-success-soft border-success-border',
+    text: 'text-success',
+  },
+  user: {
+    container: 'bg-primary-soft border-primary-border',
+    text: 'text-primary',
+  },
 };
 
 const getInitials = (name) => {
@@ -42,6 +54,7 @@ export default function ProfileScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshingRole, setRefreshingRole] = useState(false);
+  const [logoutPressed, setLogoutPressed] = useState(false);
   const [error, setError] = useState(null);
 
   const loadProfileData = useCallback(async () => {
@@ -52,8 +65,8 @@ export default function ProfileScreen({ navigation }) {
         user?.role === 'user'
           ? getVendorStatusAPI().catch(() => null)
           : user?.role === 'vendor'
-            ? getVendorStatsAPI().catch(() => null)
-            : Promise.resolve(null);
+          ? getVendorStatsAPI().catch(() => null)
+          : Promise.resolve(null);
 
       const [ordersData, vendorData] = await Promise.all([ordersPromise, vendorPromise]);
 
@@ -66,7 +79,7 @@ export default function ProfileScreen({ navigation }) {
       if (user?.role === 'vendor') setVendorStats(vendorData);
     } catch (err) {
       console.error('Error loading profile data:', err);
-      setError('Failed to load your orders. Pull down or tap Retry.');
+      setError('Failed to load your orders. Pull down or tap Try Again.');
     } finally {
       setLoading(false);
     }
@@ -88,7 +101,7 @@ export default function ProfileScreen({ navigation }) {
     setRefreshingRole(true);
     try {
       await dispatch(refreshUser()).unwrap();
-    } catch (err) {
+    } catch {
       Alert.alert('Refresh Failed', 'Could not refresh your role. Please try again.');
     } finally {
       setRefreshingRole(false);
@@ -108,16 +121,24 @@ export default function ProfileScreen({ navigation }) {
 
   if (!user) {
     return (
-      <View className="flex-1 items-center justify-center bg-gray-50 p-6">
-        <Text className="text-gray-600 text-base text-center mb-4">
-          Session info is unavailable. Please sign in again.
-        </Text>
-        <TouchableOpacity
-          onPress={() => dispatch(logoutUser())}
-          className="bg-blue-600 px-6 py-3 rounded-lg"
+      <View className="flex-1 items-center justify-center bg-surface-bg p-4">
+        <View
+          style={CARD_SHADOW}
+          className="w-full bg-surface-card rounded-xl border border-surface-border p-6 items-center"
         >
-          <Text className="text-white font-bold">Go to Login</Text>
-        </TouchableOpacity>
+          <Ionicons name="person-circle-outline" size={44} color={COLORS.muted} />
+          <Text className="text-ink text-base font-bold mt-3 mb-1 text-center">
+            Session Unavailable
+          </Text>
+          <Text className="text-ink-muted text-sm text-center mb-5">
+            Please sign in again to view your profile and orders.
+          </Text>
+          <PrimaryButton
+            title="Go to Login"
+            onPress={() => dispatch(logoutUser())}
+            className="px-6"
+          />
+        </View>
       </View>
     );
   }
@@ -125,36 +146,36 @@ export default function ProfileScreen({ navigation }) {
   const roleKey = user.role || 'user';
   const roleBadge = ROLE_BADGES[roleKey] || ROLE_BADGES.user;
 
-  const renderHeader = () => (
+  const listHeader = (
     <View>
       {/* Account Summary Card */}
-      <View className="bg-white rounded-xl border border-gray-200 p-4 mb-4">
+      <View
+        style={CARD_SHADOW}
+        className="bg-surface-card rounded-xl border border-surface-border p-4 mb-4"
+      >
         <View className="flex-row items-center">
-          <View className="w-14 h-14 rounded-full bg-blue-600 items-center justify-center mr-4">
-            <Text className="text-white text-xl font-bold">{getInitials(user.name)}</Text>
+          <View className="w-14 h-14 rounded-full bg-primary items-center justify-center mr-4">
+            <Text className="text-white text-xl font-bold">
+              {getInitials(user.name)}
+            </Text>
           </View>
 
           <View className="flex-1">
-            <Text className="text-lg font-bold text-gray-900" numberOfLines={1}>
+            <Text className="text-lg font-bold text-ink" numberOfLines={1}>
               {user.name}
             </Text>
-            <Text className="text-sm text-gray-500 mb-1.5" numberOfLines={1}>
+            <Text className="text-sm text-ink-muted mb-1.5" numberOfLines={1}>
               {user.email}
             </Text>
-            <View className={`self-start px-2.5 py-0.5 rounded-full ${roleBadge.bg}`}>
+            <View
+              className={`self-start px-2.5 py-0.5 rounded-full border ${roleBadge.container}`}
+            >
               <Text className={`text-[11px] font-bold uppercase ${roleBadge.text}`}>
                 {roleKey}
               </Text>
             </View>
           </View>
         </View>
-
-        <TouchableOpacity
-          onPress={handleLogout}
-          className="mt-4 bg-red-50 border border-red-200 py-2.5 rounded-lg items-center"
-        >
-          <Text className="text-red-600 font-semibold text-sm">Logout</Text>
-        </TouchableOpacity>
       </View>
 
       {/* Role-Based Vendor Section */}
@@ -167,63 +188,99 @@ export default function ProfileScreen({ navigation }) {
         refreshingRole={refreshingRole}
       />
 
-      <Text className="text-lg font-bold text-gray-900 mb-3">Order History</Text>
+      <Text className="text-lg font-bold text-ink mb-3">Order History</Text>
     </View>
   );
 
-  const renderEmpty = () => {
+  const listEmpty = () => {
     if (loading) {
       return (
         <View className="py-12 items-center">
-          <ActivityIndicator size="large" color="#2563eb" />
-          <Text className="text-gray-500 text-sm mt-3">Fetching your orders...</Text>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text className="text-ink-muted text-sm font-medium mt-3">
+            Fetching your orders...
+          </Text>
         </View>
       );
     }
 
     if (error) {
       return (
-        <View className="bg-white rounded-xl border border-red-200 p-6 items-center">
-          <Text className="text-red-600 text-sm text-center mb-3">{error}</Text>
-          <TouchableOpacity
-            onPress={loadProfileData}
-            className="bg-blue-600 px-5 py-2.5 rounded-lg"
-          >
-            <Text className="text-white font-semibold text-sm">Retry</Text>
-          </TouchableOpacity>
+        <View
+          style={CARD_SHADOW}
+          className="bg-surface-card rounded-xl border border-danger-border p-6 items-center"
+        >
+          <Ionicons name="alert-circle-outline" size={36} color={COLORS.danger} />
+          <Text className="text-danger text-sm font-medium text-center mt-2 mb-4">
+            {error}
+          </Text>
+          <PrimaryButton
+            title="Try Again"
+            onPress={() => {
+              setLoading(true);
+              loadProfileData();
+            }}
+            className="px-6"
+          />
         </View>
       );
     }
 
     return (
-      <View className="bg-white rounded-xl border border-gray-200 p-8 items-center">
-        <Text className="text-gray-500 text-base text-center mb-4">
+      <View
+        style={CARD_SHADOW}
+        className="bg-surface-card rounded-xl border border-surface-border p-6 items-center"
+      >
+        <View className="w-14 h-14 rounded-full bg-primary-soft border border-primary-border items-center justify-center mb-3">
+          <Ionicons name="receipt-outline" size={26} color={COLORS.primary} />
+        </View>
+        <Text className="text-base font-bold text-ink text-center mb-1">
+          No Orders Yet
+        </Text>
+        <Text className="text-ink-muted text-sm text-center mb-5">
           You haven't placed any orders yet.
         </Text>
-        <TouchableOpacity
+        <PrimaryButton
+          title="Start Shopping"
           onPress={() => navigation.navigate('Home')}
-          className="bg-blue-600 px-6 py-3 rounded-lg"
-        >
-          <Text className="text-white font-bold text-sm">Start Shopping</Text>
-        </TouchableOpacity>
+          className="px-6"
+        />
       </View>
     );
   };
 
+  const listFooter = (
+    <View className="mt-4">
+      <Pressable
+        onPress={handleLogout}
+        onPressIn={() => setLogoutPressed(true)}
+        onPressOut={() => setLogoutPressed(false)}
+        className={`min-h-[48px] rounded-lg border border-danger-border flex-row items-center justify-center ${
+          logoutPressed ? 'bg-red-100' : 'bg-danger-soft'
+        }`}
+      >
+        <Ionicons name="log-out-outline" size={18} color={COLORS.danger} />
+        <Text className="text-danger font-bold text-sm ml-2">Logout</Text>
+      </Pressable>
+    </View>
+  );
+
   return (
-    <View className="flex-1 bg-gray-50">
+    <View className="flex-1 bg-surface-bg">
       <FlatList
         data={loading || error ? [] : orders}
         keyExtractor={(item) => item._id}
         renderItem={({ item }) => <OrderCard order={item} />}
-        ListHeaderComponent={renderHeader()}
-        ListEmptyComponent={renderEmpty()}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        ListFooterComponent={listFooter}
         contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={['#2563eb']}
+            colors={[COLORS.primary]}
+            tintColor={COLORS.primary}
           />
         }
       />

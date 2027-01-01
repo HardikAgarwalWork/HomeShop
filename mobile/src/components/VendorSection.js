@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
+  Pressable,
   Text,
   TextInput,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { applyVendorAPI } from '../api/vendors';
+import { CARD_SHADOW, COLORS } from '../constants/theme';
+import PrimaryButton from './PrimaryButton';
 
 const STAT_CARDS = [
   { key: 'revenue', label: 'Revenue', format: (v) => `₹${Number(v || 0).toFixed(0)}` },
@@ -28,6 +31,7 @@ export default function VendorSection({
   const [modalVisible, setModalVisible] = useState(false);
   const [storeName, setStoreName] = useState('');
   const [description, setDescription] = useState('');
+  const [focusedField, setFocusedField] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleApply = async () => {
@@ -46,7 +50,10 @@ export default function VendorSection({
       Alert.alert('Success', 'Vendor application submitted and pending admin approval.');
       onApplied?.({ status: 'pending', storeName: trimmedName });
     } catch (error) {
-      Alert.alert('Application Failed', error.response?.data?.message || 'Could not submit application.');
+      Alert.alert(
+        'Application Failed',
+        error.response?.data?.message || 'Could not submit application.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -54,16 +61,21 @@ export default function VendorSection({
 
   if (role === 'vendor') {
     return (
-      <View className="bg-white rounded-xl border border-gray-200 p-4 mb-5">
-        <Text className="text-base font-bold text-gray-800 mb-3">Vendor Overview</Text>
+      <View
+        style={CARD_SHADOW}
+        className="bg-surface-card rounded-xl border border-surface-border p-4 mb-4"
+      >
+        <Text className="text-base font-bold text-ink mb-3">Vendor Overview</Text>
         <View className="flex-row flex-wrap justify-between">
           {STAT_CARDS.map((card) => (
             <View
               key={card.key}
-              className="w-[48%] bg-gray-50 rounded-lg p-3 mb-2 border border-gray-100"
+              className="w-[48.5%] bg-surface-bg rounded-xl p-3 mb-2 border border-surface-border"
             >
-              <Text className="text-xs text-gray-500 mb-1">{card.label}</Text>
-              <Text className="text-lg font-bold text-blue-600">
+              <Text className="text-xs font-medium text-ink-muted mb-1">
+                {card.label}
+              </Text>
+              <Text className="text-lg font-extrabold text-primary">
                 {card.format(vendorStats?.[card.key])}
               </Text>
             </View>
@@ -78,54 +90,52 @@ export default function VendorSection({
   const status = vendorStatus?.status || 'none';
 
   return (
-    <View className="bg-white rounded-xl border border-gray-200 p-4 mb-5">
-      <View className="flex-row items-center justify-between">
-        <View className="flex-1 pr-3">
-          <Text className="text-base font-bold text-gray-800">Sell on Home Shop</Text>
+    <View
+      style={CARD_SHADOW}
+      className="bg-surface-card rounded-xl border border-surface-border p-4 mb-4"
+    >
+      <View className="flex-row items-center justify-between gap-3">
+        <View className="flex-1">
+          <Text className="text-base font-bold text-ink">Sell on HomeShop</Text>
           {status === 'none' && (
-            <Text className="text-xs text-gray-500 mt-1">
+            <Text className="text-xs text-ink-muted mt-1 leading-4">
               Apply to open your store and list products.
             </Text>
           )}
           {status === 'pending' && (
-            <Text className="text-xs text-amber-700 mt-1">
+            <Text className="text-xs text-amber-700 mt-1 leading-4">
               Store "{vendorStatus.storeName}" is pending admin approval.
             </Text>
           )}
           {status === 'approved' && (
-            <Text className="text-xs text-green-700 mt-1">
+            <Text className="text-xs text-success mt-1 leading-4">
               Store "{vendorStatus.storeName}" is approved! Refresh to update your role.
             </Text>
           )}
         </View>
 
         {status === 'none' && (
-          <TouchableOpacity
+          <PrimaryButton
+            title="Become a Vendor"
             onPress={() => setModalVisible(true)}
-            className="bg-blue-600 px-4 py-2.5 rounded-lg"
-          >
-            <Text className="text-white text-xs font-bold">Become a Vendor</Text>
-          </TouchableOpacity>
+            className="px-4"
+          />
         )}
 
         {status === 'pending' && (
-          <View className="bg-amber-100 px-3 py-1.5 rounded-full">
-            <Text className="text-amber-700 text-xs font-semibold">PENDING</Text>
+          <View className="bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-full">
+            <Text className="text-amber-700 text-xs font-bold">PENDING</Text>
           </View>
         )}
 
         {status === 'approved' && (
-          <TouchableOpacity
+          <PrimaryButton
+            title="Refresh Role"
             onPress={onRefreshRole}
-            disabled={refreshingRole}
-            className={`px-3 py-2 rounded-lg ${refreshingRole ? 'bg-green-400' : 'bg-green-600'}`}
-          >
-            {refreshingRole ? (
-              <ActivityIndicator size="small" color="#fff" />
-            ) : (
-              <Text className="text-white text-xs font-bold">Refresh Role</Text>
-            )}
-          </TouchableOpacity>
+            loading={refreshingRole}
+            variant="success"
+            className="px-4"
+          />
         )}
       </View>
 
@@ -135,57 +145,71 @@ export default function VendorSection({
         animationType="slide"
         onRequestClose={() => setModalVisible(false)}
       >
-        <View className="flex-1 justify-end bg-black/50">
-          <View className="bg-white rounded-t-2xl p-6">
-            <Text className="text-xl font-bold text-gray-800 mb-1">Apply to be a Vendor</Text>
-            <Text className="text-xs text-gray-500 mb-4">
+        <KeyboardAvoidingView
+          className="flex-1 justify-end bg-black/50"
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <View className="bg-surface-card rounded-t-2xl p-6 border-t border-surface-border">
+            <Text className="text-xl font-bold text-ink mb-1">
+              Apply to be a Vendor
+            </Text>
+            <Text className="text-xs text-ink-muted mb-4">
               Your application will be reviewed by an admin.
             </Text>
 
-            <Text className="text-xs font-semibold text-gray-700 mb-1">Store Name *</Text>
+            <Text className="text-xs font-semibold text-ink mb-1.5">
+              Store Name *
+            </Text>
             <TextInput
-              className="bg-gray-100 p-3.5 rounded-lg mb-4 text-gray-800"
+              className={`bg-surface-card min-h-[44px] px-3.5 py-2.5 rounded-lg border mb-4 text-ink text-sm ${
+                focusedField === 'storeName' ? 'border-primary' : 'border-surface-border'
+              }`}
               placeholder="e.g. Urban Threads"
+              placeholderTextColor={COLORS.muted}
               value={storeName}
               onChangeText={setStoreName}
+              onFocus={() => setFocusedField('storeName')}
+              onBlur={() => setFocusedField(null)}
+              editable={!submitting}
             />
 
-            <Text className="text-xs font-semibold text-gray-700 mb-1">
+            <Text className="text-xs font-semibold text-ink mb-1.5">
               Store Description
             </Text>
             <TextInput
-              className="bg-gray-100 p-3.5 rounded-lg mb-5 text-gray-800"
+              className={`bg-surface-card px-3.5 py-2.5 rounded-lg border mb-5 text-ink text-sm min-h-[88px] ${
+                focusedField === 'description' ? 'border-primary' : 'border-surface-border'
+              }`}
               placeholder="Tell us what you sell..."
+              placeholderTextColor={COLORS.muted}
               value={description}
               onChangeText={setDescription}
+              onFocus={() => setFocusedField('description')}
+              onBlur={() => setFocusedField(null)}
               multiline
               numberOfLines={3}
               textAlignVertical="top"
+              editable={!submitting}
             />
 
             <View className="flex-row gap-3">
-              <TouchableOpacity
+              <Pressable
                 onPress={() => setModalVisible(false)}
                 disabled={submitting}
-                className="flex-1 bg-gray-200 p-3.5 rounded-lg items-center"
+                className="flex-1 min-h-[44px] bg-surface-bg border border-surface-border rounded-lg items-center justify-center"
               >
-                <Text className="text-gray-700 font-semibold">Cancel</Text>
-              </TouchableOpacity>
+                <Text className="text-ink font-semibold text-sm">Cancel</Text>
+              </Pressable>
 
-              <TouchableOpacity
+              <PrimaryButton
+                title="Submit"
                 onPress={handleApply}
-                disabled={submitting}
-                className="flex-1 bg-blue-600 p-3.5 rounded-lg items-center"
-              >
-                {submitting ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <Text className="text-white font-bold">Submit</Text>
-                )}
-              </TouchableOpacity>
+                loading={submitting}
+                className="flex-1"
+              />
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
