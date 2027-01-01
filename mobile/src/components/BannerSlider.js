@@ -24,7 +24,7 @@ export default function BannerSlider() {
       activeIndexRef.current = nextIndex;
       setActiveIndex(nextIndex);
       listRef.current?.scrollToIndex({ index: nextIndex, animated: true });
-    }, 3500);
+    }, 3000);
 
     return () => clearInterval(timer);
   }, []);

@@ -114,7 +114,7 @@ export default function OrderSuccessScreen({ route, navigation }) {
 
         <PrimaryButton
           title="Continue Shopping"
-          onPress={() => navigation.navigate('MainTabs', { screen: 'Home' })}
+          onPress={() => navigation.navigate('MainTabs', { screen: 'Shop' })}
           className="w-full min-h-[48px] mb-3"
           textClassName="text-base"
         />

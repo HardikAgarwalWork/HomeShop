@@ -151,7 +151,7 @@ export default function CartScreen({ navigation }) {
           </Text>
           <PrimaryButton
             title="Start Shopping"
-            onPress={() => navigation.navigate('Home')}
+            onPress={() => navigation.navigate('Shop')}
             className="px-6"
           />
         </View>

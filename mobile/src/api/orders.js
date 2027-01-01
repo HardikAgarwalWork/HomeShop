@@ -12,3 +12,13 @@ export const createOrderAPI = async ({ items, address }) => {
   });
   return response.data;
 };
+
+export const getVendorOrdersAPI = async () => {
+  const response = await apiClient.get('/orders/vendor-orders');
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const updateVendorOrderStatusAPI = async (orderId, status) => {
+  const response = await apiClient.put(`/orders/${orderId}/vendor-status`, { status });
+  return response.data;
+};

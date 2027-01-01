@@ -12,8 +12,13 @@ import { COLORS } from '../constants/theme';
 import { hydrateAuth, logoutUser } from '../redux/authSlice';
 import { syncCartOnLogin } from '../redux/cartSlice';
 import HomeScreen from '../screens/HomeScreen';
+import ShopScreen from '../screens/ShopScreen';
 import CartScreen from '../screens/CartScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import VendorDashboardScreen from '../screens/vendor/VendorDashboardScreen';
+import VendorProductsScreen from '../screens/vendor/VendorProductsScreen';
+import VendorProductFormScreen from '../screens/vendor/VendorProductFormScreen';
+import VendorOrdersScreen from '../screens/vendor/VendorOrdersScreen';
 import ProductDetailScreen from '../screens/ProductDetailScreen';
 import CheckoutScreen from '../screens/CheckoutScreen';
 import OrderSuccessScreen from '../screens/OrderSuccessScreen';
@@ -41,6 +46,7 @@ function BrandHeaderTitle() {
 
 const TAB_ICONS = {
   Home: { active: 'home', inactive: 'home-outline' },
+  Shop: { active: 'storefront', inactive: 'storefront-outline' },
   Cart: { active: 'cart', inactive: 'cart-outline' },
   Profile: { active: 'person', inactive: 'person-outline' },
 };
@@ -102,6 +108,14 @@ function MainTabs() {
         options={{
           headerTitle: () => <BrandHeaderTitle />,
           headerTitleAlign: 'left',
+        }}
+      />
+      <Tab.Screen
+        name="Shop"
+        component={ShopScreen}
+        options={{
+          title: 'Shop',
+          headerTitle: 'All Products',
         }}
       />
       <Tab.Screen
@@ -194,6 +208,26 @@ export default function AppNavigator() {
               name="OrderSuccess"
               component={OrderSuccessScreen}
               options={{ headerShown: true, title: 'Order Confirmed', headerBackVisible: false }}
+            />
+            <Stack.Screen
+              name="VendorDashboard"
+              component={VendorDashboardScreen}
+              options={{ headerShown: true, title: 'Vendor Panel' }}
+            />
+            <Stack.Screen
+              name="VendorProducts"
+              component={VendorProductsScreen}
+              options={{ headerShown: true, title: 'My Products' }}
+            />
+            <Stack.Screen
+              name="VendorProductForm"
+              component={VendorProductFormScreen}
+              options={{ headerShown: true, title: 'Add New Product' }}
+            />
+            <Stack.Screen
+              name="VendorOrders"
+              component={VendorOrdersScreen}
+              options={{ headerShown: true, title: 'Vendor Orders' }}
             />
           </>
         )}

@@ -131,7 +131,7 @@ export default function CheckoutScreen({ navigation }) {
           </Text>
           <PrimaryButton
             title="Start Shopping"
-            onPress={() => navigation.navigate('MainTabs', { screen: 'Home' })}
+            onPress={() => navigation.navigate('MainTabs', { screen: 'Shop' })}
             className="px-6"
           />
         </View>

@@ -178,6 +178,25 @@ export default function ProfileScreen({ navigation }) {
         </View>
       </View>
 
+      {roleKey === 'vendor' ? (
+        <View className="mb-4">
+          <PrimaryButton
+            title="Vendor Panel"
+            onPress={() => navigation.navigate('VendorDashboard')}
+            className="min-h-[48px]"
+            textClassName="text-base"
+            icon={
+              <Ionicons
+                name="storefront-outline"
+                size={18}
+                color="#ffffff"
+                style={{ marginRight: 8 }}
+              />
+            }
+          />
+        </View>
+      ) : null}
+
       {/* Role-Based Vendor Section */}
       <VendorSection
         role={roleKey}
@@ -242,7 +261,7 @@ export default function ProfileScreen({ navigation }) {
         </Text>
         <PrimaryButton
           title="Start Shopping"
-          onPress={() => navigation.navigate('Home')}
+          onPress={() => navigation.navigate('Shop')}
           className="px-6"
         />
       </View>
