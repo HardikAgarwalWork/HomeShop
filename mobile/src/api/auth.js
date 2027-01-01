@@ -33,3 +33,8 @@ export const getMeAPI = async () => {
   const response = await apiClient.get('/auth/me');
   return response.data;
 };
+
+export const getAdminUsersAPI = async () => {
+  const response = await apiClient.get('/auth/users');
+  return Array.isArray(response.data) ? response.data : [];
+};

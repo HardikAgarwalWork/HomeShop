@@ -19,6 +19,12 @@ import VendorDashboardScreen from '../screens/vendor/VendorDashboardScreen';
 import VendorProductsScreen from '../screens/vendor/VendorProductsScreen';
 import VendorProductFormScreen from '../screens/vendor/VendorProductFormScreen';
 import VendorOrdersScreen from '../screens/vendor/VendorOrdersScreen';
+import AdminDashboardScreen from '../screens/admin/AdminDashboardScreen';
+import AdminProductsScreen from '../screens/admin/AdminProductsScreen';
+import AdminProductFormScreen from '../screens/admin/AdminProductFormScreen';
+import AdminOrdersScreen from '../screens/admin/AdminOrdersScreen';
+import AdminUsersScreen from '../screens/admin/AdminUsersScreen';
+import AdminVendorsScreen from '../screens/admin/AdminVendorsScreen';
 import ProductDetailScreen from '../screens/ProductDetailScreen';
 import CheckoutScreen from '../screens/CheckoutScreen';
 import OrderSuccessScreen from '../screens/OrderSuccessScreen';
@@ -228,6 +234,36 @@ export default function AppNavigator() {
               name="VendorOrders"
               component={VendorOrdersScreen}
               options={{ headerShown: true, title: 'Vendor Orders' }}
+            />
+            <Stack.Screen
+              name="AdminDashboard"
+              component={AdminDashboardScreen}
+              options={{ headerShown: true, title: 'Admin Panel' }}
+            />
+            <Stack.Screen
+              name="AdminProducts"
+              component={AdminProductsScreen}
+              options={{ headerShown: true, title: 'Manage Products' }}
+            />
+            <Stack.Screen
+              name="AdminProductForm"
+              component={AdminProductFormScreen}
+              options={{ headerShown: true, title: 'Add New Product' }}
+            />
+            <Stack.Screen
+              name="AdminOrders"
+              component={AdminOrdersScreen}
+              options={{ headerShown: true, title: 'Manage Orders' }}
+            />
+            <Stack.Screen
+              name="AdminUsers"
+              component={AdminUsersScreen}
+              options={{ headerShown: true, title: 'User Directory' }}
+            />
+            <Stack.Screen
+              name="AdminVendors"
+              component={AdminVendorsScreen}
+              options={{ headerShown: true, title: 'Vendor Applications' }}
             />
           </>
         )}

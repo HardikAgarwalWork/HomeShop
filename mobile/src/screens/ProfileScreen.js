@@ -65,8 +65,8 @@ export default function ProfileScreen({ navigation }) {
         user?.role === 'user'
           ? getVendorStatusAPI().catch(() => null)
           : user?.role === 'vendor'
-          ? getVendorStatsAPI().catch(() => null)
-          : Promise.resolve(null);
+            ? getVendorStatsAPI().catch(() => null)
+            : Promise.resolve(null);
 
       const [ordersData, vendorData] = await Promise.all([ordersPromise, vendorPromise]);
 
@@ -197,6 +197,25 @@ export default function ProfileScreen({ navigation }) {
         </View>
       ) : null}
 
+      {roleKey === 'admin' ? (
+        <View className="mb-4">
+          <PrimaryButton
+            title="Admin Panel"
+            onPress={() => navigation.navigate('AdminDashboard')}
+            className="min-h-[48px]"
+            textClassName="text-base"
+            icon={
+              <Ionicons
+                name="shield-checkmark-outline"
+                size={18}
+                color="#ffffff"
+                style={{ marginRight: 8 }}
+              />
+            }
+          />
+        </View>
+      ) : null}
+
       {/* Role-Based Vendor Section */}
       <VendorSection
         role={roleKey}
@@ -274,9 +293,8 @@ export default function ProfileScreen({ navigation }) {
         onPress={handleLogout}
         onPressIn={() => setLogoutPressed(true)}
         onPressOut={() => setLogoutPressed(false)}
-        className={`min-h-[48px] rounded-lg border border-danger-border flex-row items-center justify-center ${
-          logoutPressed ? 'bg-red-100' : 'bg-danger-soft'
-        }`}
+        className={`min-h-[48px] rounded-lg border border-danger-border flex-row items-center justify-center ${logoutPressed ? 'bg-red-100' : 'bg-danger-soft'
+          }`}
       >
         <Ionicons name="log-out-outline" size={18} color={COLORS.danger} />
         <Text className="text-danger font-bold text-sm ml-2">Logout</Text>
